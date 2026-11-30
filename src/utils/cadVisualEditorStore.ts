@@ -1567,16 +1567,19 @@ export async function uploadAssetToPersistentStorage(
   onProgress?: (percent: number, statusText: string) => void
 ): Promise<PersistentUploadResult> {
   if (kind === 'image') {
-    const allowedImageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml']
+    const allowedImageTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml', 'image/gif', 'image/avif']
     const ext = file.name.toLowerCase()
     const isImageExt =
       ext.endsWith('.jpg') ||
       ext.endsWith('.jpeg') ||
+      ext.endsWith('.jfif') ||
       ext.endsWith('.png') ||
       ext.endsWith('.webp') ||
+      ext.endsWith('.gif') ||
+      ext.endsWith('.avif') ||
       ext.endsWith('.svg')
-    if (!allowedImageTypes.includes(file.type) && !isImageExt) {
-      throw new Error('Unsupported image format. Allowed formats: JPG, PNG, WebP, SVG.')
+    if (!allowedImageTypes.includes(file.type) && !file.type.startsWith('image/') && !isImageExt) {
+      throw new Error('Unsupported image format. Allowed formats: JPG, PNG, WebP, GIF, AVIF, SVG.')
     }
     if (file.size > 15 * 1024 * 1024) {
       throw new Error('Image exceeds maximum file size of 15 MB.')

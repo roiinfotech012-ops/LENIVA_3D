@@ -7441,9 +7441,17 @@ export default function AdminPage() {
                                       try {
                                         const res = await uploadAssetToPersistentStorage(file, 'image')
                                         if (res?.url) {
-                                          const updated = [...homeContentData.hero.slides]
-                                          updated[activeHeroSlideIdx] = { ...currentHeroSlide, image: res.url }
-                                          setHomeContentData({ ...homeContentData, hero: { ...homeContentData.hero, slides: updated } })
+                                          setHomeContentData(prev => {
+                                            const updated = [...prev.hero.slides]
+                                            const targetSlide = updated[activeHeroSlideIdx] || currentHeroSlide
+                                            updated[activeHeroSlideIdx] = { ...targetSlide, image: res.url }
+                                            const nextHome = { ...prev, hero: { ...prev.hero, slides: updated } }
+                                            saveStoredHomeContent(nextHome)
+                                            pushCmsStateToCloud().catch(() => false)
+                                            return nextHome
+                                          })
+                                          setHomeSavedMsg(`✓ Slide #${activeHeroSlideIdx + 1} banner uploaded & saved live!`)
+                                          setTimeout(() => setHomeSavedMsg(''), 4000)
                                         }
                                       } catch (err: any) {
                                         alert(err?.message || 'Failed to upload banner image')
