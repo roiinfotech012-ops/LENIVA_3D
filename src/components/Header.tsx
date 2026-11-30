@@ -175,29 +175,21 @@ export const Header: React.FC = () => {
   return (
     <header
       ref={headerRef}
-      className={`w-full sticky top-0 z-50 transition-all duration-300 ${
-        isScrolled ? 'bg-white/95 backdrop-blur-md shadow-md' : 'bg-slate-50'
-      }`}
+      className="w-full sticky top-0 z-50 bg-slate-50 shadow-sm"
     >
       {/* Dynamic Top Announcement Notice from Admin */}
       {liveSiteSettings.bannerNotice && (
         <div
-          className={`bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white text-[11px] sm:text-xs text-center font-medium tracking-wide flex items-center justify-center gap-2 shadow-inner transition-all duration-300 overflow-hidden ${
-            isScrolled ? 'max-h-0 py-0 opacity-0 pointer-events-none' : 'max-h-12 py-1.5 px-4 opacity-100'
-          }`}
+          className="bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white text-[11px] sm:text-xs text-center font-medium tracking-wide flex items-center justify-center gap-2 shadow-inner py-1.5 px-4"
         >
-          <span className="inline-block w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-white" />
           <span>{liveSiteSettings.bannerNotice}</span>
         </div>
       )}
 
-      {/* 1. TOP UTILITY STRIP (Light matching user mockup) */}
+      {/* 1. TOP UTILITY STRIP (Static height — never collapses or flickers on scroll) */}
       <div
-        className={`transition-all duration-300 overflow-hidden bg-slate-50 ${
-          isScrolled
-            ? 'max-h-0 py-0 opacity-0 pointer-events-none border-transparent'
-            : 'max-h-16 py-1.5 px-3 sm:px-6 lg:px-8 border-b border-slate-200/70 text-xs text-slate-600'
-        }`}
+        className="bg-slate-50 py-1.5 px-3 sm:px-6 lg:px-8 border-b border-slate-200/70 text-xs text-slate-600"
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between w-full text-[11px] sm:text-xs">
           {/* Email on far left */}
@@ -250,16 +242,10 @@ export const Header: React.FC = () => {
         </div>
       </div>
 
-      {/* 2. STICKY WHITE NAVBAR (Pins cleanly to top upon scroll) */}
-      <div className={`w-full transition-all duration-300 ${
-        isScrolled 
-          ? 'bg-white/95 backdrop-blur-md shadow-lg shadow-slate-900/10 border-b border-slate-200/80 py-1.5' 
-          : 'bg-slate-50/95 py-2 sm:py-2.5'
-      }`}>
+      {/* 2. STATIC WHITE NAVBAR (Fixed height & padding — zero scroll flicker) */}
+      <div className="w-full bg-slate-50 py-2 sm:py-2.5 border-b border-slate-200/60">
         <div className="w-full px-3 sm:px-6 lg:px-8">
-          <div className={`max-w-7xl mx-auto bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 px-3.5 sm:px-5 lg:px-6 py-2 sm:py-2.5 flex items-center justify-between relative transition-all ${
-            isScrolled ? 'shadow-lg shadow-slate-900/10 border-slate-300' : 'shadow-md'
-          }`}>
+          <div className="max-w-7xl mx-auto bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 px-3.5 sm:px-5 lg:px-6 py-2 sm:py-2.5 flex items-center justify-between relative shadow-md">
           {/* Brand Logo & Slogan */}
           <div className="flex items-center shrink-0 mr-2 xl:mr-4">
             <Link to="/" className="flex items-center group">
