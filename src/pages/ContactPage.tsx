@@ -118,8 +118,13 @@ export const ContactPage: React.FC = () => {
                   </div>
                   <div>
                     <strong className="block text-slate-900 font-semibold mb-0.5">Operational Hours</strong>
-                    <p className="text-slate-600">Monday – Friday: 9:30 AM – 6:00 PM IST</p>
-                    <p className="text-slate-600">Saturday: 9:30 AM – 1:30 PM IST</p>
+                    {(liveSiteSettings.workingHours || 'Monday – Friday: 9:30 AM – 6:00 PM IST | Saturday: 9:30 AM – 1:30 PM IST')
+                      .split('|')
+                      .map(part => part.trim())
+                      .filter(Boolean)
+                      .map((part, idx) => (
+                        <p key={idx} className="text-slate-600">{part}</p>
+                      ))}
                   </div>
                 </div>
               </div>

@@ -408,8 +408,8 @@ export default function AdminPage() {
     email: 'viju@leniva3d.com',
     whatsapp: '+91 98441 16476',
     address: 'No. 106, 1st Floor, Carmel Complex, 1/7, Geddalahalli, Hennur Main Road, Kothanur Post, Bengaluru, Karnataka - 560077',
-    workingHours: 'Monday – Friday: 9:30 AM – 6:00 PM | Saturday: 9:30 AM – 1:30 PM',
-    bannerNotice: 'Now Delivering Advanced 3D Scanners & Industrial Printers PAN-India',
+    workingHours: 'Monday – Friday: 9:30 AM – 6:00 PM IST | Saturday: 9:30 AM – 1:30 PM IST',
+    bannerNotice: '',
   }
 
   const [siteSettings, setSiteSettings] = useState<any>(() => {
@@ -1667,13 +1667,15 @@ export default function AdminPage() {
     e.preventDefault()
     setSettingsSavedMsg('')
     try {
-      localStorage.setItem('leniva_site_settings', JSON.stringify(siteSettings))
+      const cleanSettings = { ...siteSettings, bannerNotice: '' }
+      setSiteSettings(cleanSettings)
+      localStorage.setItem('leniva_site_settings', JSON.stringify(cleanSettings))
       window.dispatchEvent(new Event('leniva_site_settings_updated'))
-      await pushCmsStateToCloud()
+      await pushCmsStateToCloud({ isEnquirySubmission: false })
       const res = await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key: 'general_info', value: siteSettings }),
+        body: JSON.stringify({ key: 'general_info', value: cleanSettings }),
       }).catch(() => null)
       if (res && res.ok) {
         setSettingsSavedMsg('Settings saved & synced across all browsers and devices!')
@@ -9771,16 +9773,6 @@ export default function AdminPage() {
                     value={siteSettings.workingHours || ''}
                     onChange={e => setSiteSettings({ ...siteSettings, workingHours: e.target.value })}
                     placeholder="Monday – Friday: 9:30 AM – 6:00 PM IST | Saturday: 9:30 AM – 1:30 PM IST"
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Top Announcement Notice</label>
-                  <input
-                    type="text"
-                    value={siteSettings.bannerNotice || ''}
-                    onChange={e => setSiteSettings({ ...siteSettings, bannerNotice: e.target.value })}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>

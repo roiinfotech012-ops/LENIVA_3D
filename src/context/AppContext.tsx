@@ -22,7 +22,7 @@ const defaultSiteSettings: SiteSettingsType = {
   address: siteConfig.address,
   workingHours: siteConfig.workingHours,
   whatsapp: siteConfig.whatsappNumber,
-  bannerNotice: 'Now Delivering Advanced 3D Scanners & Industrial Printers PAN-India',
+  bannerNotice: '',
 }
 
 const getStoredSiteSettings = (): SiteSettingsType => {
@@ -32,7 +32,7 @@ const getStoredSiteSettings = (): SiteSettingsType => {
       const parsed = JSON.parse(saved)
       if (parsed && typeof parsed === 'object') {
         const merged = { ...defaultSiteSettings, ...parsed }
-        if (!merged.workingHours || !merged.workingHours.includes('Saturday: 9:30 AM')) {
+        if (!merged.workingHours || !merged.workingHours.trim()) {
           merged.workingHours = defaultSiteSettings.workingHours
         }
         if (merged.address && /headquarters/i.test(merged.address)) {
@@ -112,21 +112,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Live Site Settings reactive state
   const [liveSiteSettings, setLiveSiteSettings] = useState<SiteSettingsType>(getStoredSiteSettings)
 
-  // Listen to leniva_site_settings_updated event
+  // Listen to leniva_site_settings_updated & leniva_cloud_cms_synced events
   useEffect(() => {
     const handleUpdate = () => {
       setLiveSiteSettings(getStoredSiteSettings())
     }
     window.addEventListener('leniva_site_settings_updated', handleUpdate)
+    window.addEventListener('leniva_cloud_cms_synced', handleUpdate)
     window.addEventListener('storage', handleUpdate)
     return () => {
       window.removeEventListener('leniva_site_settings_updated', handleUpdate)
+      window.removeEventListener('leniva_cloud_cms_synced', handleUpdate)
       window.removeEventListener('storage', handleUpdate)
     }
   }, [])
 
-  // Fetch live settings from PostgreSQL on mount and synchronize
+  // Fetch live settings from PostgreSQL on mount only if localStorage does not already have synced settings
   useEffect(() => {
+    const hasLocal = typeof window !== 'undefined' && Boolean(localStorage.getItem('leniva_site_settings'))
+    if (hasLocal) return
     fetch('/api/settings')
       .then(r => r.json())
       .then(data => {
