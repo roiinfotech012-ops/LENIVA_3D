@@ -9,10 +9,15 @@ let pgPool = null
 function getPgPool() {
   if (!pgPool) {
     try {
-      const sslConfig = process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false
-      pgPool = process.env.DATABASE_URL && (!process.env.PGHOST || process.env.PGHOST === '127.0.0.1')
+      const dbUrl = process.env.DATABASE_URL || ''
+      const isRemoteDb = Boolean(dbUrl) && !dbUrl.includes('127.0.0.1') && !dbUrl.includes('localhost')
+      const sslConfig =
+        process.env.PGSSL === 'true' || (isRemoteDb && process.env.PGSSL !== 'false')
+          ? { rejectUnauthorized: false }
+          : false
+      pgPool = dbUrl && (!process.env.PGHOST || process.env.PGHOST === '127.0.0.1')
         ? new Pool({
-            connectionString: process.env.DATABASE_URL,
+            connectionString: dbUrl,
             ssl: sslConfig,
             connectionTimeoutMillis: 4000,
           })

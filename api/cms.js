@@ -31,12 +31,18 @@ function writeLocalFallback(state) {
 function getPgPool() {
   if (Date.now() < pgDisabledUntil) return null
   if (!pgPool) {
-    const sslConfig = process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false
-    pgPool = process.env.DATABASE_URL && (!process.env.PGHOST || process.env.PGHOST === '127.0.0.1')
+    const dbUrl = process.env.DATABASE_URL || ''
+    const isRemoteDb = Boolean(dbUrl) && !dbUrl.includes('127.0.0.1') && !dbUrl.includes('localhost')
+    const sslConfig =
+      process.env.PGSSL === 'true' || (isRemoteDb && process.env.PGSSL !== 'false')
+        ? { rejectUnauthorized: false }
+        : false
+    const timeoutMs = isRemoteDb || process.env.VERCEL ? 4000 : 1200
+    pgPool = dbUrl && (!process.env.PGHOST || process.env.PGHOST === '127.0.0.1')
       ? new Pool({
-          connectionString: process.env.DATABASE_URL,
+          connectionString: dbUrl,
           ssl: sslConfig,
-          connectionTimeoutMillis: 1200,
+          connectionTimeoutMillis: timeoutMs,
         })
       : new Pool({
           host: process.env.PGHOST || '127.0.0.1',
@@ -45,7 +51,7 @@ function getPgPool() {
           password: process.env.PGPASSWORD || 'hhvu1A8IrRupKLdfEDhnsx9LQ',
           database: process.env.PGDATABASE || 'leniv698',
           ssl: sslConfig,
-          connectionTimeoutMillis: 1200,
+          connectionTimeoutMillis: timeoutMs,
         })
     pgPool.on('error', () => {})
   }

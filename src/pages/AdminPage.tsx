@@ -901,8 +901,8 @@ export default function AdminPage() {
     // 2. Try fetching cloud CMS state to check if password was updated from another browser
     try {
       await Promise.race([
-        pullCmsStateFromCloud(),
-        new Promise(resolve => setTimeout(resolve, 1500)),
+        pullCmsStateFromCloud(true),
+        new Promise(resolve => setTimeout(resolve, 5000)),
       ])
       const updatedPass = (localStorage.getItem('leniva_admin_password') || '').trim()
       if (updatedPass && (passwordInput === updatedPass || cleanPass === updatedPass)) {
@@ -950,7 +950,7 @@ export default function AdminPage() {
     try {
       await Promise.race([
         pullCmsStateFromCloud(),
-        new Promise(resolve => setTimeout(resolve, 1500)),
+        new Promise(resolve => setTimeout(resolve, 5000)),
       ])
 
       // Refresh CMS states from cloud-synced localStorage
