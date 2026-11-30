@@ -49,6 +49,7 @@ export interface HardwareMegaProduct {
   name: string
   slug: string
   spec: string
+  image?: string
   badge?: string
 }
 
