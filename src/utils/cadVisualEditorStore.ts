@@ -2226,6 +2226,11 @@ export function applyCadVisualOverridesToRoot(root: HTMLElement, payload: CadVis
     const target = findElementByCadKey(root, elKey)
     if (!target) continue
 
+    // Never let stale positional auto:img:N overwrite an element with an explicit data-cad-path (e.g. gallery.4 or hero.image)
+    if (elKey.startsWith('auto:img:') && target.getAttribute('data-cad-path')) {
+      continue
+    }
+
     if (ov.hidden !== undefined) {
       const wantDisplay = ov.hidden ? 'none' : ''
       if (target.style.display !== wantDisplay) {
@@ -2240,6 +2245,14 @@ export function applyCadVisualOverridesToRoot(root: HTMLElement, payload: CadVis
         const normSrc = normalizeAssetUrl(ov.src, 'image')
         if (target.getAttribute('src') !== normSrc) {
           target.setAttribute('src', normSrc)
+        }
+        if (elKey === 'hero.image' || elKey.startsWith('gallery.')) {
+          const allMatching = root.querySelectorAll<HTMLImageElement>(`img[data-cad-path="${CSS.escape(elKey)}"]`)
+          allMatching.forEach(imgEl => {
+            if (imgEl.getAttribute('src') !== normSrc) {
+              imgEl.setAttribute('src', normSrc)
+            }
+          })
         }
         // Keep any sibling hover magnifier / zoom lens in sync with the uploaded image
         const siblingLens = target.parentElement?.querySelector<HTMLElement>('[data-cad-zoom-lens]')
