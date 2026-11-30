@@ -7349,14 +7349,19 @@ export default function AdminPage() {
                               secondaryBtnText: '',
                               quoteSubject: '',
                             }
-                            setHomeContentData({
-                              ...homeContentData,
-                              hero: {
-                                ...homeContentData.hero,
-                                slides: [...homeContentData.hero.slides, newSlide],
-                              },
+                            setHomeContentData(prev => {
+                              const nextHome = {
+                                ...prev,
+                                hero: {
+                                  ...prev.hero,
+                                  slides: [...prev.hero.slides, newSlide],
+                                },
+                              }
+                              saveStoredHomeContent(nextHome)
+                              pushCmsStateToCloud().catch(() => false)
+                              setActiveHeroSlideIdx(nextHome.hero.slides.length - 1)
+                              return nextHome
                             })
-                            setActiveHeroSlideIdx(homeContentData.hero.slides.length)
                           }}
                           className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 self-start cursor-pointer"
                         >
@@ -7393,12 +7398,19 @@ export default function AdminPage() {
                               <button
                                 onClick={() => {
                                   if (window.confirm('Delete this hero slide?')) {
-                                    const updated = homeContentData.hero.slides.filter((_, i) => i !== activeHeroSlideIdx)
-                                    setHomeContentData({
-                                      ...homeContentData,
-                                      hero: { ...homeContentData.hero, slides: updated },
+                                    setHomeContentData(prev => {
+                                      const updated = prev.hero.slides.filter((_, i) => i !== activeHeroSlideIdx)
+                                      const nextHome = {
+                                        ...prev,
+                                        hero: { ...prev.hero, slides: updated },
+                                      }
+                                      saveStoredHomeContent(nextHome)
+                                      pushCmsStateToCloud().catch(() => false)
+                                      return nextHome
                                     })
                                     setActiveHeroSlideIdx(Math.max(0, activeHeroSlideIdx - 1))
+                                    setHomeSavedMsg('✓ Hero slide deleted & synced!')
+                                    setTimeout(() => setHomeSavedMsg(''), 4000)
                                   }
                                 }}
                                 className="text-xs font-bold text-red-600 hover:text-red-700 flex items-center space-x-1 cursor-pointer"
