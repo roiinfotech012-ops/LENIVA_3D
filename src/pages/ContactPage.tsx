@@ -145,9 +145,6 @@ export const ContactPage: React.FC = () => {
               <p className="text-xs text-slate-300 leading-relaxed">
                 {liveSiteSettings.address}
               </p>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Prior appointment is required for machine demonstrations and benchmark sample testing.
-              </p>
               <a
                 href={siteConfig.mapUrl}
                 target="_blank"
