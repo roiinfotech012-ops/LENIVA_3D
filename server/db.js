@@ -16,7 +16,7 @@ export const pool = process.env.DATABASE_URL && (!process.env.PGHOST || process.
       ssl: sslConfig,
       max: 20,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: 1500,
     })
   : new Pool({
       host: process.env.PGHOST || '127.0.0.1',
@@ -27,7 +27,7 @@ export const pool = process.env.DATABASE_URL && (!process.env.PGHOST || process.
       ssl: sslConfig,
       max: 20,
       idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: 1500,
     })
 
 pool.on('error', (err) => {

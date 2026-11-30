@@ -274,10 +274,8 @@ export async function pushCmsStateToCloud(options?: { isEnquirySubmission?: bool
         }
       }
       const keysToSend = Object.keys(deltaKeys).length > 0 ? deltaKeys : keys
-      lastKnownCloudKeys = { ...cleanMergedKeys }
-      explicitlyResetKeys.clear()
 
-      // Save to /api/cms (persists to GitHub Gist cloud database via PHP / Node / Vercel)
+      // Save to /api/cms (persists to PostgreSQL / server store)
       const res = await fetch('/api/cms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -305,6 +303,9 @@ export async function pushCmsStateToCloud(options?: { isEnquirySubmission?: bool
       }
 
       if (isSuccess) {
+        lastKnownCloudKeys = { ...cleanMergedKeys }
+        lastConfirmedServerUpdatedAt = updatedAt
+        explicitlyResetKeys.clear()
         try {
           rawRemoveItem('leniva_cms_dirty_ts_v1')
           syncBroadcastChannel?.postMessage({ type: 'SYNC_NOW', updatedAt })
@@ -319,8 +320,10 @@ export async function pushCmsStateToCloud(options?: { isEnquirySubmission?: bool
     }
   }
 
-  activePushPromise = doPush()
-  return activePushPromise
+  const prev = activePushPromise
+  const nextPromise = (prev ? prev.catch(() => false) : Promise.resolve(false)).then(doPush)
+  activePushPromise = nextPromise
+  return nextPromise
 }
 
 export interface StoredQuoteRecord {

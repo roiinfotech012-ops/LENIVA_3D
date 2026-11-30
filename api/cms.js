@@ -7,6 +7,7 @@ const { Pool } = pg
 const LOCAL_PG_FALLBACK_FILE = path.join(os.tmpdir(), 'leniva_cms_local_cache.json')
 let pgPool = null
 let memoryCache = null
+let pgDisabledUntil = 0
 
 function readLocalFallback() {
   if (process.env.VERCEL) return null
@@ -28,13 +29,14 @@ function writeLocalFallback(state) {
 }
 
 function getPgPool() {
+  if (Date.now() < pgDisabledUntil) return null
   if (!pgPool) {
     const sslConfig = process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false
     pgPool = process.env.DATABASE_URL && (!process.env.PGHOST || process.env.PGHOST === '127.0.0.1')
       ? new Pool({
           connectionString: process.env.DATABASE_URL,
           ssl: sslConfig,
-          connectionTimeoutMillis: 5000,
+          connectionTimeoutMillis: 1200,
         })
       : new Pool({
           host: process.env.PGHOST || '127.0.0.1',
@@ -43,7 +45,7 @@ function getPgPool() {
           password: process.env.PGPASSWORD || 'hhvu1A8IrRupKLdfEDhnsx9LQ',
           database: process.env.PGDATABASE || 'leniv698',
           ssl: sslConfig,
-          connectionTimeoutMillis: 5000,
+          connectionTimeoutMillis: 1200,
         })
     pgPool.on('error', () => {})
   }
@@ -74,6 +76,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
+      if (!pool) throw new Error('PostgreSQL circuit-broken')
       await ensureSiteSettingsTable(pool)
       const sinceParam = Number(
         (req.query && req.query.since) ||
@@ -106,6 +109,7 @@ export default async function handler(req, res) {
         keys,
       })
     } catch (err) {
+      pgDisabledUntil = Date.now() + 60000
       // On localhost when local PostgreSQL credentials are not configured, use local server store so cross-browser sync still works
       if (!process.env.VERCEL) {
         const fallback = memoryCache || readLocalFallback() || { updatedAt: 0, keys: {} }
@@ -141,6 +145,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST' || req.method === 'PUT') {
     try {
+      if (!pool) throw new Error('PostgreSQL circuit-broken')
       await ensureSiteSettingsTable(pool)
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
       const updatedAt = Number(body.updatedAt) || Date.now()
@@ -209,6 +214,7 @@ export default async function handler(req, res) {
         keys: mergedKeys,
       })
     } catch (err) {
+      pgDisabledUntil = Date.now() + 60000
       if (!process.env.VERCEL) {
         try {
           const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
