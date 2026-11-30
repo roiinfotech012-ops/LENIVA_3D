@@ -701,7 +701,7 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
           hero_subtitle: `Genuine ${newCadForm.name.trim()} software licenses and onboarding by Leniva.`,
           short_description: newProdData.shortDescription,
           description: `Full suite CAD software: ${newCadForm.name.trim()}. Formatted like ARES Standard with native DWG compatibility and technical precision.`,
-          hero_image: '/images/ares-standard/ares-standard-hero.jpg',
+          hero_image: newProdData?.heroImage || '/images/software/ares-standard.jpg',
           price: 0,
           in_stock: true,
           is_featured: true,
@@ -711,6 +711,9 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
         localStorage.setItem('leniva_admin_products_catalog', JSON.stringify(storedCat))
       }
     } catch {}
+
+    window.dispatchEvent(new Event('leniva_nav_config_updated'))
+    window.dispatchEvent(new Event('leniva_products_catalog_updated'))
 
     // 4. Cloud sync to keep all sessions up to date
     pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => null)
@@ -975,6 +978,9 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
       }
     } catch {}
 
+    window.dispatchEvent(new Event('leniva_nav_config_updated'))
+    window.dispatchEvent(new Event('leniva_products_catalog_updated'))
+
     // 4. Sync to Cloud CMS
     pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => null)
 
@@ -1236,6 +1242,9 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
         localStorage.setItem('leniva_admin_products_catalog', JSON.stringify(storedCat))
       }
     } catch {}
+
+    window.dispatchEvent(new Event('leniva_nav_config_updated'))
+    window.dispatchEvent(new Event('leniva_products_catalog_updated'))
 
     // 4. Sync to Cloud CMS
     pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => null)

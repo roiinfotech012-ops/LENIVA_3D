@@ -52,9 +52,17 @@ export const Header: React.FC = () => {
       setNavConfig(getStoredNavigationConfig())
     }
     window.addEventListener('leniva_nav_config_updated', handleNavUpdate)
+    window.addEventListener('leniva_cad_visual_updated', handleNavUpdate)
+    window.addEventListener('leniva_products_catalog_updated', handleNavUpdate)
+    window.addEventListener('leniva_cad_edits_updated', handleNavUpdate)
+    window.addEventListener('leniva_cloud_cms_synced', handleNavUpdate)
     window.addEventListener('storage', handleNavUpdate)
     return () => {
       window.removeEventListener('leniva_nav_config_updated', handleNavUpdate)
+      window.removeEventListener('leniva_cad_visual_updated', handleNavUpdate)
+      window.removeEventListener('leniva_products_catalog_updated', handleNavUpdate)
+      window.removeEventListener('leniva_cad_edits_updated', handleNavUpdate)
+      window.removeEventListener('leniva_cloud_cms_synced', handleNavUpdate)
       window.removeEventListener('storage', handleNavUpdate)
     }
   }, [])
@@ -404,6 +412,13 @@ export const Header: React.FC = () => {
                                         alt={prod.name}
                                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                         loading="lazy"
+                                        onError={(e) => {
+                                          const img = e.currentTarget
+                                          if (!img.dataset.fallbackApplied) {
+                                            img.dataset.fallbackApplied = '1'
+                                            img.src = '/images/software/ares-commander.jpg'
+                                          }
+                                        }}
                                       />
                                       <div className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded bg-white/95 p-0.5 shadow-2xs flex items-center justify-center">
                                         <img src={currentCat.logo} alt="" className="w-full h-full object-contain" />

@@ -1358,6 +1358,10 @@ export function syncVisualPayloadToCatalogs(productKey: string, stamped: CadVisu
       }
     }
   } catch {}
+
+  try {
+    window.dispatchEvent(new Event('leniva_nav_config_updated'))
+  } catch {}
 }
 
 export function saveVisualDraft(productKey: string, payload: CadVisualPagePayload): CadVisualPagePayload {

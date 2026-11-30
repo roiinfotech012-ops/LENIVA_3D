@@ -289,93 +289,180 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
       },
     }
 
-    // Merge custom products from main products catalog into mega menu categories
+    const normalizeNavImg = (img?: string, fallback = '/images/software/ares-commander.jpg'): string => {
+      if (!img || typeof img !== 'string') return fallback
+      const trimmed = img.trim()
+      if (!trimmed || trimmed === '/images/ares-standard/ares-standard-hero.jpg') {
+        return '/images/software/ares-standard.jpg'
+      }
+      return trimmed
+    }
+
+    // Build a lookup of live visual hero images from draft + published visual payloads
+    const liveVisualHeroBySlug = new Map<string, string>()
     try {
+      const collectFromVisualMap = (storageKey: string) => {
+        const rawMap = localStorage.getItem(storageKey)
+        if (!rawMap) return
+        const parsedMap = JSON.parse(rawMap)
+        if (!parsedMap || typeof parsedMap !== 'object') return
+        for (const [pKey, payload] of Object.entries<any>(parsedMap)) {
+          if (!payload || typeof payload !== 'object') continue
+          const img =
+            payload?.elementOverrides?.['hero.image']?.src ||
+            payload?.elementOverrides?.['auto:img:0']?.src ||
+            payload?.dataOverrides?.hero?.image ||
+            payload?.dataOverrides?.hero?.heroImage
+          if (typeof img === 'string' && img.trim()) {
+            const cleanSlug = pKey.replace(/^(printer_|cad_|scanner_|filament_)/, '').replace(/_/g, '-').toLowerCase()
+            liveVisualHeroBySlug.set(pKey.toLowerCase(), img.trim())
+            liveVisualHeroBySlug.set(cleanSlug, img.trim())
+          }
+        }
+      }
+      collectFromVisualMap('leniva_cad_visual_published_v1')
+      collectFromVisualMap('leniva_cad_visual_drafts_v1')
+    } catch {}
+
+    const deletedKeys = new Set<string>()
+    try {
+      for (const dk of ['leniva_deleted_cad_keys', 'leniva_deleted_printer_keys', 'leniva_deleted_scanner_keys']) {
+        const arr = JSON.parse(localStorage.getItem(dk) || '[]')
+        if (Array.isArray(arr)) {
+          for (const k of arr) {
+            if (typeof k === 'string') {
+              deletedKeys.add(k.toLowerCase())
+              deletedKeys.add(k.replace(/^(printer_|cad_|scanner_|filament_)/, '').replace(/_/g, '-').toLowerCase())
+            }
+          }
+        }
+      }
+    } catch {}
+
+    const resolveSlugImg = (slug: string, fallbackImg?: string, defaultFallback = '/images/software/ares-commander.jpg') => {
+      const clean = (slug || '').replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase()
+      const under = clean.replace(/-/g, '_')
+      const live = liveVisualHeroBySlug.get(clean) || liveVisualHeroBySlug.get(under)
+      if (live) return normalizeNavImg(live, defaultFallback)
+      return normalizeNavImg(fallbackImg, defaultFallback)
+    }
+
+    // Merge custom products from main products catalog + custom CAD/printer/scanner lists into mega menu categories
+    try {
+      const combinedItems: any[] = []
       const catalogRaw = localStorage.getItem('leniva_admin_products_catalog')
       if (catalogRaw) {
         const catalog = JSON.parse(catalogRaw)
-        if (Array.isArray(catalog)) {
-          for (const item of catalog) {
-            const cat = (item.category || '').toLowerCase()
-            const tech = (item.technology || '').toLowerCase()
-            const brand = (item.brand || '').toLowerCase()
-            const name = (item.name || '').toLowerCase()
-            const slug = item.slug || item.id
+        if (Array.isArray(catalog)) combinedItems.push(...catalog)
+      }
+      for (const customKey of ['leniva_custom_cad_products', 'leniva_custom_printer_products', 'leniva_custom_scanner_products']) {
+        try {
+          const customList = JSON.parse(localStorage.getItem(customKey) || '[]')
+          if (Array.isArray(customList)) {
+            for (const c of customList) {
+              if (!c || !c.name) continue
+              const cSlug = (c.route || c.key || '').replace(/^\/+products\/+/, '').replace(/^\/+/, '').replace(/_/g, '-')
+              combinedItems.push({
+                id: c.key || cSlug,
+                slug: cSlug,
+                name: c.name,
+                brand: c.brand || '',
+                category: c.category || (customKey.includes('cad') ? 'CAD Software' : customKey.includes('scanner') ? '3D Scanners' : '3D Printers'),
+                technology: customKey.includes('cad') ? 'CAD Software' : customKey.includes('scanner') ? '3D Scanner' : c.category || '',
+                tagline: c.tagline || c.headline || c.category || '',
+                hero_image: c.heroImage || c.hero_image,
+                badge: c.badge,
+              })
+            }
+          }
+        } catch {}
+      }
 
-            // Check if CAD Software
-            const isCad =
-              cat.includes('cad') ||
-              cat.includes('software') ||
-              tech.includes('cad') ||
-              tech.includes('software') ||
-              brand.includes('graebert') ||
-              brand.includes('trimble') ||
-              brand.includes('chaos') ||
-              name.includes('ares') ||
-              name.includes('sketchup') ||
-              name.includes('v-ray') ||
-              name.includes('vray') ||
-              name.includes('enscape') ||
-              name.includes('corona')
+      for (const item of combinedItems) {
+        const cat = (item.category || '').toLowerCase()
+        const tech = (item.technology || '').toLowerCase()
+        const brand = (item.brand || '').toLowerCase()
+        const name = (item.name || '').toLowerCase()
+        const slug = item.slug || item.id
+        if (!slug || !item.name) continue
+        const cleanSlug = slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '')
+        if (deletedKeys.has(cleanSlug.toLowerCase()) || deletedKeys.has((item.id || '').toLowerCase())) continue
 
-            if (isCad) {
-              let targetBrandId: 'ares' | 'sketchup' | 'chaos' = 'ares'
-              if (brand.includes('trimble') || name.includes('sketchup')) targetBrandId = 'sketchup'
-              else if (
-                brand.includes('chaos') ||
-                name.includes('v-ray') ||
-                name.includes('vray') ||
-                name.includes('enscape') ||
-                name.includes('corona')
-              ) {
-                targetBrandId = 'chaos'
-              }
+        // Check if CAD Software
+        const isCad =
+          cat.includes('cad') ||
+          cat.includes('software') ||
+          tech.includes('cad') ||
+          tech.includes('software') ||
+          brand.includes('graebert') ||
+          brand.includes('trimble') ||
+          brand.includes('chaos') ||
+          name.includes('ares') ||
+          name.includes('sketchup') ||
+          name.includes('v-ray') ||
+          name.includes('vray') ||
+          name.includes('enscape') ||
+          name.includes('corona')
 
-              const targetCat = config.cadMegaMenu.categories.find(c => c.id === targetBrandId)
-              if (targetCat) {
-                const cleanSlug = slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '')
-                const alreadyExists = targetCat.products.some(p => p.slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '') === cleanSlug || p.name.toLowerCase() === name)
-                if (!alreadyExists) {
-                  targetCat.products.push({
-                    name: item.name,
-                    slug: cleanSlug,
-                    spec: item.tagline || 'Engineering Software',
-                    image: item.hero_image || '/images/software/ares-commander.jpg',
-                    badge: item.badge,
-                  })
-                }
-              }
-            } else {
-              // Hardware: 3D Printers & Scanners & Filaments
-              let targetHwId: 'fdm' | 'dlp' | 'lcd' | 'scanners' | 'filaments' = 'fdm'
-              if (cat.includes('filament') || tech.includes('material') || cat.includes('material')) targetHwId = 'filaments'
-              else if (
-                cat.includes('scanner') ||
-                tech.includes('scanner') ||
-                name.includes('scanner') ||
-                name.includes('devok') ||
-                name.includes('einscan')
-              ) {
-                targetHwId = 'scanners'
-              } else if (cat.includes('dlp') || tech.includes('dlp') || name.includes('dlp')) {
-                targetHwId = 'dlp'
-              } else if (cat.includes('lcd') || tech.includes('lcd') || name.includes('lcd')) {
-                targetHwId = 'lcd'
-              }
+        if (isCad) {
+          let targetBrandId: 'ares' | 'sketchup' | 'chaos' = 'ares'
+          if (brand.includes('trimble') || name.includes('sketchup')) targetBrandId = 'sketchup'
+          else if (
+            brand.includes('chaos') ||
+            name.includes('v-ray') ||
+            name.includes('vray') ||
+            name.includes('enscape') ||
+            name.includes('corona')
+          ) {
+            targetBrandId = 'chaos'
+          }
 
-              const targetCat = config.hardwareMegaMenu.categories.find(c => c.id === targetHwId)
-              if (targetCat) {
-                const cleanSlug = slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '')
-                const alreadyExists = targetCat.products.some(p => p.slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '') === cleanSlug || p.name.toLowerCase() === name)
-                if (!alreadyExists) {
-                  targetCat.products.push({
-                    name: item.name,
-                    slug: targetHwId === 'filaments' ? `shop/filaments/${cleanSlug}` : cleanSlug,
-                    spec: item.tagline || (targetHwId === 'filaments' ? '3D Filament' : 'Additive System'),
-                    badge: item.badge,
-                  })
-                }
-              }
+          const targetCat = config.cadMegaMenu.categories.find(c => c.id === targetBrandId)
+          if (targetCat) {
+            const alreadyExists = targetCat.products.some(
+              p => p.slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase() === cleanSlug.toLowerCase() || p.name.toLowerCase() === name
+            )
+            if (!alreadyExists) {
+              targetCat.products.push({
+                name: item.name,
+                slug: cleanSlug,
+                spec: item.tagline || 'Engineering Software',
+                image: resolveSlugImg(cleanSlug, item.hero_image, '/images/software/ares-commander.jpg'),
+                badge: item.badge,
+              })
+            }
+          }
+        } else {
+          // Hardware: 3D Printers & Scanners & Filaments
+          let targetHwId: 'fdm' | 'dlp' | 'lcd' | 'scanners' | 'filaments' = 'fdm'
+          if (cat.includes('filament') || tech.includes('material') || cat.includes('material')) targetHwId = 'filaments'
+          else if (
+            cat.includes('scanner') ||
+            tech.includes('scanner') ||
+            name.includes('scanner') ||
+            name.includes('devok') ||
+            name.includes('einscan')
+          ) {
+            targetHwId = 'scanners'
+          } else if (cat.includes('dlp') || tech.includes('dlp') || name.includes('dlp')) {
+            targetHwId = 'dlp'
+          } else if (cat.includes('lcd') || tech.includes('lcd') || name.includes('lcd')) {
+            targetHwId = 'lcd'
+          }
+
+          const targetCat = config.hardwareMegaMenu.categories.find(c => c.id === targetHwId)
+          if (targetCat) {
+            const alreadyExists = targetCat.products.some(
+              p => p.slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase() === cleanSlug.toLowerCase() || p.name.toLowerCase() === name
+            )
+            if (!alreadyExists) {
+              targetCat.products.push({
+                name: item.name,
+                slug: targetHwId === 'filaments' ? `shop/filaments/${cleanSlug}` : cleanSlug,
+                spec: item.tagline || (targetHwId === 'filaments' ? '3D Filament' : 'Additive System'),
+                image: resolveSlugImg(cleanSlug, item.hero_image, '/images/products/pratham-mini.png'),
+                badge: item.badge,
+              })
             }
           }
         }
@@ -383,6 +470,33 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
     } catch {
       // ignore
     }
+
+    // Filter deleted keys & resolve live visual hero images for all mega-menu items
+    config.cadMegaMenu.categories = config.cadMegaMenu.categories.map(cat => ({
+      ...cat,
+      products: cat.products
+        .filter(p => {
+          const clean = (p.slug || '').replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase()
+          return !deletedKeys.has(clean) && !deletedKeys.has(clean.replace(/-/g, '_'))
+        })
+        .map(p => ({
+          ...p,
+          image: resolveSlugImg(p.slug, p.image, '/images/software/ares-commander.jpg'),
+        })),
+    }))
+
+    config.hardwareMegaMenu.categories = config.hardwareMegaMenu.categories.map(cat => ({
+      ...cat,
+      products: cat.products
+        .filter(p => {
+          const clean = (p.slug || '').replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase()
+          return !deletedKeys.has(clean) && !deletedKeys.has(clean.replace(/-/g, '_'))
+        })
+        .map(p => ({
+          ...p,
+          image: resolveSlugImg(p.slug, p.image, '/images/products/pratham-mini.png'),
+        })),
+    }))
 
     return config
   } catch {
