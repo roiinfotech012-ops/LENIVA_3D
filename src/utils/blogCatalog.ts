@@ -26,7 +26,8 @@ export const FALLBACK_PUBLIC_BLOG_IMAGES: Record<string, string> = {
 
 export function resolveBlogImage(idOrSlug: string, currentImage?: string): string {
   const isDataUrl = typeof currentImage === 'string' && (currentImage.startsWith('data:') || currentImage.startsWith('blob:'))
-  const isExternal = typeof currentImage === 'string' && (currentImage.startsWith('http://') || currentImage.startsWith('https://')) && !currentImage.includes('localhost')
+  const isPlaceholderUnsplash = typeof currentImage === 'string' && currentImage.includes('images.unsplash.com')
+  const isExternal = typeof currentImage === 'string' && (currentImage.startsWith('http://') || currentImage.startsWith('https://')) && !currentImage.includes('localhost') && !isPlaceholderUnsplash
   const isCustomPublic = typeof currentImage === 'string' && currentImage.startsWith('/images/')
   
   // Stale Vite bundle hashes (e.g. /assets/blog-reverse-engineering-xyz.jpg or /src/assets/blogs/...)
@@ -35,7 +36,7 @@ export function resolveBlogImage(idOrSlug: string, currentImage?: string): strin
   if (isDataUrl || isExternal || isCustomPublic) {
     return currentImage
   }
-  if (!isStaleHash && currentImage && currentImage.trim() !== '') {
+  if (!isStaleHash && !isPlaceholderUnsplash && currentImage && currentImage.trim() !== '') {
     return currentImage
   }
 

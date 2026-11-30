@@ -105,6 +105,7 @@ import {
   getBlogAuthorName,
   getBlogAuthorRole,
   normalizeBlogItem,
+  DEFAULT_BLOG_ASSETS,
 } from '../utils/blogCatalog'
 import {
   pullCmsStateFromCloud,
@@ -6987,12 +6988,13 @@ export default function AdminPage() {
                             {/* Image Banner */}
                             <div className="relative aspect-[16/9] bg-slate-100 overflow-hidden">
                               <img
-                                src={b.image || '/images/blogs/blog-reverse-engineering.jpg'}
+                                src={b.image || DEFAULT_BLOG_ASSETS[b.id] || '/images/blogs/blog-reverse-engineering.jpg'}
                                 alt={b.title}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                 onError={e => {
                                   const target = e.currentTarget
-                                  target.src = '/images/blogs/blog-reverse-engineering.jpg'
+                                  target.onerror = null
+                                  target.src = DEFAULT_BLOG_ASSETS[b.id] || '/images/blogs/blog-reverse-engineering.jpg'
                                 }}
                               />
                               <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-900/80 backdrop-blur-xs text-white rounded-md">
