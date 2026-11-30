@@ -1595,12 +1595,12 @@ export async function uploadAssetToPersistentStorage(
             ? 'image/svg+xml'
             : 'image/jpeg')
 
-  // Strategy 1: For PDFs, try /api/storage/upload or /api/upload first (skip for images so they sync cleanly across all browsers via Cloud Gist)
-  if (kind === 'pdf') {
+  // Strategy 1: Try /api/upload or /api/storage/upload first for PDFs and images (<= 3 MB) so they persist in PostgreSQL & serve via clean /api/media URLs
+  if (kind === 'pdf' || (kind === 'image' && file.size <= 3 * 1024 * 1024)) {
     try {
       onProgress?.(40, 'Uploading to persistent cloud storage...')
       const base64Data = await fileToBase64(file)
-      const endpoints = ['/api/storage/upload', '/api/upload']
+      const endpoints = ['/api/upload', '/api/storage/upload']
 
       for (const endpoint of endpoints) {
         try {

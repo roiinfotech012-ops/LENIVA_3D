@@ -1150,6 +1150,36 @@ app.post(['/api/storage/upload', '/api/upload'], upload.single('file'), async (r
 })
 
 // Stream file back directly from PostgreSQL table data
+app.get('/api/media', async (req, res) => {
+  try {
+    const fileName = req.query.fileName
+    const id = req.query.id
+    if (!fileName && !id) {
+      return res.status(400).send('fileName or id parameter is required')
+    }
+    const result = fileName
+      ? await pool.query(
+          'SELECT file_name, mime_type, data_base64 FROM storage_files WHERE file_name = $1 ORDER BY id DESC LIMIT 1',
+          [fileName]
+        )
+      : await pool.query(
+          'SELECT file_name, mime_type, data_base64 FROM storage_files WHERE id = $1 LIMIT 1',
+          [Number(id)]
+        )
+    if (result.rows.length === 0) {
+      return res.status(404).send('Media file not found')
+    }
+    const { file_name, mime_type, data_base64 } = result.rows[0]
+    const buffer = Buffer.from(data_base64, 'base64')
+    res.setHeader('Content-Type', mime_type || 'application/octet-stream')
+    res.setHeader('Content-Disposition', `inline; filename="${file_name || 'asset'}"`)
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    res.send(buffer)
+  } catch (err) {
+    res.status(500).send('Error retrieving media: ' + err.message)
+  }
+})
+
 app.get('/api/storage/:bucket/:fileName', async (req, res) => {
   try {
     const { bucket, fileName } = req.params

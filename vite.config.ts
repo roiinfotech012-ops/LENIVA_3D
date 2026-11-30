@@ -18,6 +18,8 @@ function lenivaDevApiPlugin(): Plugin {
         if (pathname === '/api/cms') handlerModulePath = './api/cms.js'
         else if (pathname === '/api/auth/login') handlerModulePath = './api/auth/login.js'
         else if (pathname === '/api/settings') handlerModulePath = './api/settings.js'
+        else if (pathname === '/api/upload') handlerModulePath = './api/upload.js'
+        else if (pathname === '/api/media') handlerModulePath = './api/media.js'
         else if (pathname === '/api/stats') handlerModulePath = './api/stats.js'
         else if (pathname === '/api/quotes') handlerModulePath = './api/quotes.js'
         else if (pathname === '/api/contacts') handlerModulePath = './api/contacts.js'
