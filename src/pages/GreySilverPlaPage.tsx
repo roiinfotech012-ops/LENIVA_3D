@@ -310,10 +310,12 @@ export const GreySilverPlaPage: React.FC<GreySilverPageProps> = ({ customData })
   const [liveHeroImg, setLiveHeroImg] = useState<string>(() =>
     resolveGreySilverHeroImage(productData.images[0]?.src || '')
   )
+  const [, setVisualTick] = useState(0)
 
   useEffect(() => {
     const refresh = () => {
       setLiveHeroImg(resolveGreySilverHeroImage(productData.images[0]?.src || ''))
+      setVisualTick(t => t + 1)
     }
     refresh()
     const events = [

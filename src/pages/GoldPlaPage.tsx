@@ -296,10 +296,12 @@ export const GoldPlaPage: React.FC<GoldPageProps> = ({ customData }) => {
   const [liveHeroImg, setLiveHeroImg] = useState<string>(() =>
     resolveGoldPlaHeroImage(productData.images[0]?.src || '')
   )
+  const [, setVisualTick] = useState(0)
 
   useEffect(() => {
     const refresh = () => {
       setLiveHeroImg(resolveGoldPlaHeroImage(productData.images[0]?.src || ''))
+      setVisualTick(t => t + 1)
     }
     refresh()
     const events = [

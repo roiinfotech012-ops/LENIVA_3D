@@ -69,10 +69,12 @@ export const WhitePlaDetailPage: React.FC<{ customData?: Partial<WhitePlaProduct
   const [liveHeroImg, setLiveHeroImg] = useState<string>(() =>
     resolveWhitePlaHeroImage(product.images[0]?.src || '')
   )
+  const [, setVisualTick] = useState(0)
 
   useEffect(() => {
     const refresh = () => {
       setLiveHeroImg(resolveWhitePlaHeroImage(product.images[0]?.src || ''))
+      setVisualTick(t => t + 1)
     }
     refresh()
     const events = [
