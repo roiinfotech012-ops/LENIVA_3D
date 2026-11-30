@@ -1015,7 +1015,7 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
   if (activePullPromise) return activePullPromise
 
   const now = Date.now()
-  if (!forceApply && now - lastCloudCheckTs < 8000) {
+  if (!forceApply && now - lastCloudCheckTs < 1500) {
     return false
   }
   lastCloudCheckTs = now

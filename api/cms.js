@@ -1,7 +1,31 @@
+import fs from 'fs'
+import os from 'os'
+import path from 'path'
 import pg from 'pg'
 const { Pool } = pg
 
+const LOCAL_PG_FALLBACK_FILE = path.join(os.tmpdir(), 'leniva_cms_local_cache.json')
 let pgPool = null
+let memoryCache = null
+
+function readLocalFallback() {
+  if (process.env.VERCEL) return null
+  try {
+    if (fs.existsSync(LOCAL_PG_FALLBACK_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(LOCAL_PG_FALLBACK_FILE, 'utf8'))
+      if (parsed && typeof parsed.updatedAt === 'number') return parsed
+    }
+  } catch {}
+  return null
+}
+
+function writeLocalFallback(state) {
+  memoryCache = state
+  if (process.env.VERCEL) return
+  try {
+    fs.writeFileSync(LOCAL_PG_FALLBACK_FILE, JSON.stringify(state), 'utf8')
+  } catch {}
+}
 
 function getPgPool() {
   if (!pgPool) {
@@ -82,6 +106,29 @@ export default async function handler(req, res) {
         keys,
       })
     } catch (err) {
+      // On localhost when local PostgreSQL credentials are not configured, use local server store so cross-browser sync still works
+      if (!process.env.VERCEL) {
+        const fallback = memoryCache || readLocalFallback() || { updatedAt: 0, keys: {} }
+        const sinceParam = Number(
+          (req.query && req.query.since) ||
+            new URL(req.url || '/', 'http://localhost').searchParams.get('since') ||
+            '0'
+        )
+        if (sinceParam > 0 && (fallback.updatedAt || 0) > 0 && fallback.updatedAt <= sinceParam) {
+          return res.status(200).json({
+            success: true,
+            unchanged: true,
+            source: 'Local Server Fallback (PostgreSQL offline)',
+            updatedAt: fallback.updatedAt,
+          })
+        }
+        return res.status(200).json({
+          success: true,
+          source: 'Local Server Fallback (PostgreSQL offline)',
+          updatedAt: fallback.updatedAt || 0,
+          keys: fallback.keys || {},
+        })
+      }
       return res.status(503).json({
         success: false,
         source: 'PostgreSQL Database',
@@ -162,6 +209,28 @@ export default async function handler(req, res) {
         keys: mergedKeys,
       })
     } catch (err) {
+      if (!process.env.VERCEL) {
+        try {
+          const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
+          const updatedAt = Number(body.updatedAt) || Date.now()
+          const incomingKeys = body.keys && typeof body.keys === 'object' ? body.keys : {}
+          const existing = memoryCache || readLocalFallback() || { updatedAt: 0, keys: {} }
+          const mergedKeys = { ...(existing.keys || {}) }
+          for (const [k, v] of Object.entries(incomingKeys)) {
+            if (v === '__RESET__') delete mergedKeys[k]
+            else if (typeof v === 'string' && v.length > 0) mergedKeys[k] = v
+          }
+          const newState = { updatedAt, keys: mergedKeys }
+          writeLocalFallback(newState)
+          return res.status(200).json({
+            success: true,
+            pgSaved: false,
+            source: 'Local Server Fallback (PostgreSQL offline)',
+            updatedAt,
+            keys: mergedKeys,
+          })
+        } catch {}
+      }
       return res.status(503).json({
         success: false,
         pgSaved: false,
