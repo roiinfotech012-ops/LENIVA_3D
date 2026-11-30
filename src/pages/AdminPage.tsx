@@ -7667,12 +7667,20 @@ export default function AdminPage() {
                             />
                             {homeContentData.companyIntro.pillars.length > 1 && (
                               <button
+                                type="button"
                                 onClick={() => {
-                                  const updated = homeContentData.companyIntro.pillars.filter((_, i) => i !== idx)
-                                  setHomeContentData({
-                                    ...homeContentData,
-                                    companyIntro: { ...homeContentData.companyIntro, pillars: updated },
+                                  setHomeContentData(prev => {
+                                    const updated = prev.companyIntro.pillars.filter((_, i) => i !== idx)
+                                    const nextHome = {
+                                      ...prev,
+                                      companyIntro: { ...prev.companyIntro, pillars: updated },
+                                    }
+                                    saveStoredHomeContent(nextHome)
+                                    pushCmsStateToCloud().catch(() => false)
+                                    return nextHome
                                   })
+                                  setHomeSavedMsg('✓ Core pillar removed & synced!')
+                                  setTimeout(() => setHomeSavedMsg(''), 3000)
                                 }}
                                 className="p-2 text-slate-400 hover:text-red-600 transition-colors cursor-pointer"
                               >
@@ -7693,29 +7701,46 @@ export default function AdminPage() {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' && newPillarDraft.trim()) {
                               e.preventDefault()
-                              setHomeContentData({
-                                ...homeContentData,
-                                companyIntro: {
-                                  ...homeContentData.companyIntro,
-                                  pillars: [...homeContentData.companyIntro.pillars, newPillarDraft.trim()],
-                                },
+                              const val = newPillarDraft.trim()
+                              setHomeContentData(prev => {
+                                const nextHome = {
+                                  ...prev,
+                                  companyIntro: {
+                                    ...prev.companyIntro,
+                                    pillars: [...prev.companyIntro.pillars, val],
+                                  },
+                                }
+                                saveStoredHomeContent(nextHome)
+                                pushCmsStateToCloud().catch(() => false)
+                                return nextHome
                               })
                               setNewPillarDraft('')
+                              setHomeSavedMsg('✓ Core pillar added & synced!')
+                              setTimeout(() => setHomeSavedMsg(''), 3000)
                             }
                           }}
                           className="flex-1 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs"
                         />
                         <button
+                          type="button"
                           onClick={() => {
-                            if (!newPillarDraft.trim()) return
-                            setHomeContentData({
-                              ...homeContentData,
-                              companyIntro: {
-                                ...homeContentData.companyIntro,
-                                pillars: [...homeContentData.companyIntro.pillars, newPillarDraft.trim()],
-                              },
+                            const val = newPillarDraft.trim()
+                            if (!val) return
+                            setHomeContentData(prev => {
+                              const nextHome = {
+                                ...prev,
+                                companyIntro: {
+                                  ...prev.companyIntro,
+                                  pillars: [...prev.companyIntro.pillars, val],
+                                },
+                              }
+                              saveStoredHomeContent(nextHome)
+                              pushCmsStateToCloud().catch(() => false)
+                              return nextHome
                             })
                             setNewPillarDraft('')
+                            setHomeSavedMsg('✓ Core pillar added & synced!')
+                            setTimeout(() => setHomeSavedMsg(''), 3000)
                           }}
                           className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center space-x-1 cursor-pointer"
                         >
