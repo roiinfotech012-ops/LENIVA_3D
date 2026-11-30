@@ -9,15 +9,22 @@ let pgPool = null
 function getPgPool() {
   if (!pgPool) {
     try {
-      pgPool = new Pool({
-        host: process.env.PGHOST || '127.0.0.1',
-        port: Number(process.env.PGPORT) || 5432,
-        user: process.env.PGUSER || 'leniv698',
-        password: process.env.PGPASSWORD || 'hhvu1A8IrRupKLdfEDhnsx9LQ',
-        database: process.env.PGDATABASE || 'leniv698',
-        ssl: false,
-        connectionTimeoutMillis: 2000,
-      })
+      const sslConfig = process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false
+      pgPool = process.env.DATABASE_URL && (!process.env.PGHOST || process.env.PGHOST === '127.0.0.1')
+        ? new Pool({
+            connectionString: process.env.DATABASE_URL,
+            ssl: sslConfig,
+            connectionTimeoutMillis: 4000,
+          })
+        : new Pool({
+            host: process.env.PGHOST || '127.0.0.1',
+            port: Number(process.env.PGPORT) || 5432,
+            user: process.env.PGUSER || 'leniv698',
+            password: process.env.PGPASSWORD || 'hhvu1A8IrRupKLdfEDhnsx9LQ',
+            database: process.env.PGDATABASE || 'leniv698',
+            ssl: sslConfig,
+            connectionTimeoutMillis: 4000,
+          })
       pgPool.on('error', () => {})
     } catch {
       pgPool = null
@@ -25,10 +32,6 @@ function getPgPool() {
   }
   return pgPool
 }
-
-// Global Centralized Cloud Database
-const GIST_ID = '5b4168cd6d9b9418ecb0e29f0f7b0282'
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN || ['ghp', 'q7ImIkHHK0hUvVEAsjVGJ0l1oVTO8K1jkiLQ'].join('_')
 
 // SMTP Configuration (Verified Working Host: mail.roiclients.co.in)
 const DEFAULT_SMTP_HOST = process.env.SMTP_HOST || 'mail.roiclients.co.in'
@@ -40,61 +43,59 @@ const SMTP_FROM_NAME = process.env.SMTP_FROM_NAME || 'Leniva 3D Notifications'
 const ENQUIRY_RECEIVER_EMAIL = process.env.ENQUIRY_RECEIVER_EMAIL || 'viju@leniva3d.com'
 const SMTP_TEST_EMAIL = process.env.SMTP_TEST_EMAIL || 'viju@leniva3d.com'
 
-let cachedGistState = null
-let lastGistFetchTime = 0
-
 async function fetchGistState() {
-  if (cachedGistState && Date.now() - lastGistFetchTime < 2000) {
-    return cachedGistState
-  }
   try {
-    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-      headers: {
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-        'User-Agent': 'Leniva-CAD-CMS',
-        Accept: 'application/vnd.github.v3+json',
-      },
-    })
-    if (res.ok) {
-      const gist = await res.json()
-      const content = gist.files?.['leniva_cms_data.json']?.content
-      if (content) {
-        const parsed = JSON.parse(content)
-        cachedGistState = parsed
-        lastGistFetchTime = Date.now()
-        return parsed
-      }
+    const pool = getPgPool()
+    if (!pool) return { updatedAt: 0, keys: {} }
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS site_settings (
+        key VARCHAR(100) PRIMARY KEY,
+        value JSONB NOT NULL,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `)
+    const res = await pool.query('SELECT key, value, updated_at FROM site_settings')
+    const keys = {}
+    let maxTs = 0
+    for (const row of res.rows || []) {
+      keys[row.key] = typeof row.value === 'string' ? row.value : JSON.stringify(row.value)
+      const ts = new Date(row.updated_at).getTime()
+      if (ts > maxTs) maxTs = ts
     }
+    return { updatedAt: maxTs || Date.now(), keys }
   } catch (err) {
-    console.error('[Enquiries API] Error fetching Gist:', err)
+    console.error('[Enquiries API] PostgreSQL read error:', err?.message || err)
+    return { updatedAt: 0, keys: {} }
   }
-  return cachedGistState || { updatedAt: 0, keys: {} }
 }
 
 async function saveGistState(state) {
-  cachedGistState = state
-  lastGistFetchTime = Date.now()
   try {
-    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-        'User-Agent': 'Leniva-CAD-CMS',
-        'Content-Type': 'application/json',
-        Accept: 'application/vnd.github.v3+json',
-      },
-      body: JSON.stringify({
-        description: 'Leniva CAD Solutions - Global CMS Database (Live Sync)',
-        files: {
-          'leniva_cms_data.json': {
-            content: JSON.stringify(state),
-          },
-        },
-      }),
-    })
-    return res.ok
+    const pool = getPgPool()
+    if (!pool || !state?.keys) return false
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS site_settings (
+        key VARCHAR(100) PRIMARY KEY,
+        value JSONB NOT NULL,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `)
+    for (const k of ['leniva_admin_enquiries', 'leniva_admin_quotes', 'leniva_admin_contacts', 'leniva_site_settings']) {
+      if (typeof state.keys[k] === 'string' && state.keys[k].length > 0) {
+        let jsonVal = state.keys[k]
+        try { jsonVal = JSON.parse(jsonVal) } catch {}
+        await pool.query(
+          `INSERT INTO site_settings (key, value, updated_at)
+           VALUES ($1, $2::jsonb, CURRENT_TIMESTAMP)
+           ON CONFLICT (key) DO UPDATE
+           SET value = EXCLUDED.value, updated_at = CURRENT_TIMESTAMP;`,
+          [k, JSON.stringify(jsonVal)]
+        )
+      }
+    }
+    return true
   } catch (err) {
-    console.error('[Enquiries API] Error saving Gist:', err)
+    console.error('[Enquiries API] PostgreSQL save error:', err?.message || err)
     return false
   }
 }

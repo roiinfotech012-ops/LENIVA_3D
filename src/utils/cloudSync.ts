@@ -1,5 +1,3 @@
-const GIST_ID = '5b4168cd6d9b9418ecb0e29f0f7b0282'
-const GIST_RAW_URL = `https://gist.githubusercontent.com/ROI-1213/${GIST_ID}/raw/leniva_cms_data.json`
 const UPDATED_AT_KEY = 'leniva_cms_sync_ts_v3'
 
 export const SYNCED_CMS_KEYS = [
@@ -303,70 +301,6 @@ export async function pushCmsStateToCloud(options?: { isEnquirySubmission?: bool
           } catch {
             isSuccess = false
           }
-        }
-      }
-
-      // Direct fallback to GitHub Gist if /api/cms returned non-JSON, 404, or host error
-      if (!isSuccess) {
-        try {
-          const directToken = ['ghp', 'q7ImIkHHK0hUvVEAsjVGJ0l1oVTO8K1jkiLQ'].join('_')
-          let finalKeysToSave = { ...cleanMergedKeys }
-          try {
-            const gistGetRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-              headers: {
-                Authorization: `Bearer ${directToken}`,
-                'User-Agent': 'Leniva-CAD-CMS',
-                Accept: 'application/vnd.github.v3+json',
-              },
-            })
-            if (gistGetRes.ok) {
-              const gistData = await gistGetRes.json()
-              const fileObj = gistData.files?.['leniva_cms_data.json']
-              let content = fileObj?.content
-              if (fileObj?.truncated && fileObj?.raw_url) {
-                try {
-                  const rawRes = await fetch(fileObj.raw_url)
-                  if (rawRes.ok) content = await rawRes.text()
-                } catch {
-                  // keep fallback
-                }
-              }
-              if (content) {
-                const parsed = JSON.parse(content)
-                if (parsed && parsed.keys) {
-                  finalKeysToSave = { ...parsed.keys, ...cleanMergedKeys }
-                  for (const rk of Array.from(explicitlyResetKeys)) {
-                    delete finalKeysToSave[rk]
-                  }
-                }
-              }
-            }
-          } catch {
-            // fallback
-          }
-
-          const patchRes = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-            method: 'PATCH',
-            headers: {
-              Authorization: `Bearer ${directToken}`,
-              'User-Agent': 'Leniva-CAD-CMS',
-              'Content-Type': 'application/json',
-              Accept: 'application/vnd.github.v3+json',
-            },
-            body: JSON.stringify({
-              description: 'Leniva CAD Solutions - Global CMS Database (Live Sync)',
-              files: {
-                'leniva_cms_data.json': {
-                  content: JSON.stringify({ updatedAt, keys: finalKeysToSave }),
-                },
-              },
-            }),
-          }).catch(() => null)
-          if (patchRes && patchRes.ok) {
-            isSuccess = true
-          }
-        } catch {
-          // ignore
         }
       }
 
@@ -1070,55 +1004,7 @@ async function fetchCloudCandidates(): Promise<
       }
     }
   } catch {
-    // fallback to Gist only if /api/cms failed
-  }
-
-  try {
-    const res = await fetch(`${GIST_RAW_URL}?t=${Date.now()}`, {
-      signal: AbortSignal.timeout(6000),
-    })
-    if (res.ok) {
-      const json = await res.json()
-      if (json && typeof json.updatedAt === 'number' && json.keys) {
-        candidates.push(json)
-        return candidates
-      }
-    }
-  } catch {
-    // ignore
-  }
-
-  try {
-    const directToken = ['ghp', 'q7ImIkHHK0hUvVEAsjVGJ0l1oVTO8K1jkiLQ'].join('_')
-    const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-      headers: {
-        Authorization: `Bearer ${directToken}`,
-        'User-Agent': 'Leniva-CAD-CMS',
-        Accept: 'application/vnd.github.v3+json',
-      },
-      signal: AbortSignal.timeout(6000),
-    })
-    if (res.ok) {
-      const gist = await res.json()
-      const fileObj = gist.files?.['leniva_cms_data.json']
-      let content = fileObj?.content
-      if (fileObj?.truncated && fileObj?.raw_url) {
-        try {
-          const rawRes = await fetch(fileObj.raw_url)
-          if (rawRes.ok) content = await rawRes.text()
-        } catch {}
-      }
-      if (content) {
-        try {
-          const json = JSON.parse(content)
-          if (json && typeof json.updatedAt === 'number' && json.keys) {
-            candidates.push(json)
-          }
-        } catch {}
-      }
-    }
-  } catch {
-    // ignore
+    // PostgreSQL-only mode: no external Gist fallback
   }
 
   return candidates
