@@ -1,3 +1,5 @@
+import path from 'path'
+import { pathToFileURL } from 'url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -14,18 +16,19 @@ function lenivaDevApiPlugin(): Plugin {
         const pathname = url.split('?')[0]
 
         // Route to the appropriate serverless API handler
-        let handlerModulePath = ''
-        if (pathname === '/api/cms') handlerModulePath = './api/cms.js'
-        else if (pathname === '/api/auth/login') handlerModulePath = './api/auth/login.js'
-        else if (pathname === '/api/settings') handlerModulePath = './api/settings.js'
-        else if (pathname === '/api/upload') handlerModulePath = './api/upload.js'
-        else if (pathname === '/api/media') handlerModulePath = './api/media.js'
-        else if (pathname === '/api/stats') handlerModulePath = './api/stats.js'
-        else if (pathname === '/api/quotes') handlerModulePath = './api/quotes.js'
-        else if (pathname === '/api/contacts') handlerModulePath = './api/contacts.js'
-        else if (pathname === '/api/enquiries') handlerModulePath = './api/enquiries.js'
+        let handlerRelPath = ''
+        if (pathname === '/api/cms') handlerRelPath = 'api/cms.js'
+        else if (pathname === '/api/auth/login') handlerRelPath = 'api/auth/login.js'
+        else if (pathname === '/api/settings') handlerRelPath = 'api/settings.js'
+        else if (pathname === '/api/upload') handlerRelPath = 'api/upload.js'
+        else if (pathname === '/api/media') handlerRelPath = 'api/media.js'
+        else if (pathname === '/api/stats') handlerRelPath = 'api/stats.js'
+        else if (pathname === '/api/quotes') handlerRelPath = 'api/quotes.js'
+        else if (pathname === '/api/contacts') handlerRelPath = 'api/contacts.js'
+        else if (pathname === '/api/enquiries') handlerRelPath = 'api/enquiries.js'
 
-        if (handlerModulePath) {
+        if (handlerRelPath) {
+          const handlerModuleUrl = pathToFileURL(path.resolve(process.cwd(), handlerRelPath)).href
           try {
             const chunks: Buffer[] = []
             req.on('data', chunk => chunks.push(Buffer.from(chunk)))
@@ -60,7 +63,7 @@ function lenivaDevApiPlugin(): Plugin {
                   }
                 }
 
-                const mod = await import(handlerModulePath)
+                const mod = await import(handlerModuleUrl)
                 await mod.default(req, enhancedRes)
               } catch (err: any) {
                 console.error(`[Dev API] Error in ${pathname}:`, err)

@@ -24,7 +24,13 @@ export const BlogPostPage: React.FC = () => {
       }
     }
     window.addEventListener('leniva_blogs_catalog_updated', handleUpdate)
-    return () => window.removeEventListener('leniva_blogs_catalog_updated', handleUpdate)
+    window.addEventListener('leniva_cloud_cms_synced', handleUpdate)
+    window.addEventListener('storage', handleUpdate)
+    return () => {
+      window.removeEventListener('leniva_blogs_catalog_updated', handleUpdate)
+      window.removeEventListener('leniva_cloud_cms_synced', handleUpdate)
+      window.removeEventListener('storage', handleUpdate)
+    }
   }, [])
 
   const post = allPosts.find(b => b.slug === slug || b.id === slug)
@@ -128,10 +134,11 @@ export const BlogPostPage: React.FC = () => {
               className="prose prose-slate max-w-none space-y-4 pt-4"
               dangerouslySetInnerHTML={{
                 __html: post.content
-                  .replace(/### (.*)/g, '<h3 class="text-xl font-bold text-slate-950 mt-6 mb-2">$1</h3>')
-                  .replace(/#### (.*)/g, '<h4 class="text-base font-bold text-slate-900 mt-4 mb-1">$1</h4>')
+                  .replace(/^#### (.*)$/gm, '<h4 class="text-base font-bold text-slate-900 mt-4 mb-1">$1</h4>')
+                  .replace(/^### (.*)$/gm, '<h3 class="text-xl font-bold text-slate-950 mt-6 mb-2">$1</h3>')
+                  .replace(/^## (.*)$/gm, '<h2 class="text-2xl font-bold text-slate-950 mt-6 mb-2">$1</h2>')
                   .replace(/\*\*(.*?)\*\*/g, '<strong class="font-bold text-slate-900">$1</strong>')
-                  .replace(/- (.*)/g, '<li class="ml-4 list-disc text-sm text-slate-600">$1</li>')
+                  .replace(/^- (.*)$/gm, '<li class="ml-4 list-disc text-sm text-slate-600">$1</li>')
                   .replace(/\n\n/g, '<p class="text-sm text-slate-700 leading-relaxed"></p>'),
               }}
             />
