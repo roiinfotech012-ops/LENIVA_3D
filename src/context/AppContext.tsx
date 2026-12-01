@@ -200,6 +200,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const title = (target.getAttribute('title') || '').toLowerCase()
       const downloadAttr = (target.getAttribute('download') || '').toLowerCase()
 
+      const isEnquiryHash =
+        href === '#enquire' ||
+        href === '#enquiry' ||
+        href === '#quote' ||
+        href === '#request-quote' ||
+        href === '#request-demo' ||
+        href.endsWith('/#enquire') ||
+        href.endsWith('/#enquiry') ||
+        href.endsWith('/#quote')
+
       const isBrochureClick =
         text.includes('brochure') ||
         href.includes('brochure') ||
@@ -207,7 +217,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         downloadAttr.includes('brochure') ||
         target.hasAttribute('data-cad-pdf-id')
 
-      if (isBrochureClick) {
+      if (isEnquiryHash || isBrochureClick) {
         e.preventDefault()
         e.stopPropagation()
 
@@ -218,7 +228,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           if (h1) derivedProduct = h1
         }
 
-        openQuoteModal(`${derivedProduct} - Official Brochure Download`)
+        openQuoteModal(
+          isBrochureClick && !isEnquiryHash
+            ? `${derivedProduct} - Official Brochure Download`
+            : derivedProduct
+        )
       }
     }
 

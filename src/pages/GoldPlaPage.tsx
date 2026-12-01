@@ -652,13 +652,14 @@ export const GoldPlaPage: React.FC<GoldPageProps> = ({ customData }) => {
                     <span>REQUEST QUOTE</span>
                   </button>
 
-                  <a
-                    href="#enquiry"
+                  <button
+                    type="button"
+                    onClick={() => openQuoteModal(`[Filament Inquiry] ${productData.name} - ${activeVariant.color} (${quantity} Spool${quantity > 1 ? 's' : ''})`)}
                     className="w-full py-3.5 px-6 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-black text-sm rounded-xl shadow-md shadow-slate-900/10 transition-all flex items-center justify-center space-x-2 cursor-pointer text-center"
                   >
                     <span>ENQUIRE NOW</span>
                     <ArrowRight className="w-4 h-4" />
-                  </a>
+                  </button>
                 </div>
               </div>
 
