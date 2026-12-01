@@ -30,18 +30,15 @@ ReactDOM.createRoot(rootElement).render(
   </React.StrictMode>,
 )
 
-// 2. Initialize Cloud CMS sync when browser is idle (zero impact on initial paint)
+// 2. Initialize Cloud CMS sync immediately (zero impact on initial paint)
 if (typeof window !== 'undefined') {
-  const scheduleSync = (window as any).requestIdleCallback || ((cb: any) => setTimeout(cb, 100))
-  scheduleSync(() => {
-    try {
-      initCloudCmsSync({ timeoutMs: 2000 }).catch(err => {
-        console.warn('Cloud CMS background sync non-fatal warning:', err)
-      })
-    } catch (err) {
-      console.warn('Failed to start Cloud CMS sync:', err)
-    }
-  })
+  try {
+    initCloudCmsSync({ timeoutMs: 2500 }).catch(err => {
+      console.warn('Cloud CMS background sync non-fatal warning:', err)
+    })
+  } catch (err) {
+    console.warn('Failed to start Cloud CMS sync:', err)
+  }
 }
 
 

@@ -1,26 +1,26 @@
 const UPDATED_AT_KEY = 'leniva_cms_sync_ts_v3'
 
 export const SYNCED_CMS_KEYS = [
-  'leniva_admin_products_catalog',
-  'leniva_cad_software_edits',
-  'leniva_cad_visual_published_v1',
+  'leniva_site_settings',
+  'leniva_home_page_content_v1',
+  'leniva_about_page_content_v1',
+  'leniva_navigation_config',
+  'leniva_admin_blogs_catalog',
   'leniva_custom_cad_products',
   'leniva_deleted_cad_keys',
   'leniva_custom_printer_products',
   'leniva_deleted_printer_keys',
   'leniva_custom_scanner_products',
   'leniva_deleted_scanner_keys',
-  'leniva_home_page_content_v1',
-  'leniva_about_page_content_v1',
-  'leniva_navigation_config',
-  'leniva_admin_blogs_catalog',
-  'leniva_site_settings',
   'leniva_admin_password',
+  'filament_product_gold',
+  'filament_product_grey_silver',
   'leniva_admin_quotes',
   'leniva_admin_contacts',
   'leniva_admin_enquiries',
-  'filament_product_gold',
-  'filament_product_grey_silver',
+  'leniva_admin_products_catalog',
+  'leniva_cad_software_edits',
+  'leniva_cad_visual_published_v1',
 ] as const
 
 const ADMIN_CONTENT_CHECK_KEYS = [
@@ -992,7 +992,7 @@ async function fetchCloudCandidates(): Promise<
   try {
     const res = await fetch(`/api/cms${sinceQuery}`, {
       headers: { Accept: 'application/json', 'Cache-Control': 'no-cache, no-store' },
-      signal: AbortSignal.timeout(6000),
+      signal: AbortSignal.timeout(12000),
     })
     const ct = res.headers.get('content-type') || ''
     if (res.ok && ct.includes('application/json')) {
@@ -1059,10 +1059,33 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
     }
     lastKnownCloudKeys = { ...cleanCloudKeys }
 
-    // Check if this browser has newer or unsynced local edits that have not landed in cloud yet
+    // Check if this admin browser has newer or unsynced local edits that have not landed in cloud yet
+    // Public visitor browsers (!isOnAdminRoute()) must ALWAYS accept server updates.
     const localUpdatedAt = Number(rawGetItem(UPDATED_AT_KEY) || 0)
     const dirtyTs = Number(rawGetItem('leniva_cms_dirty_ts_v1') || 0)
-    const localIsNewer = dirtyTs > 0 || (localUpdatedAt > 0 && localUpdatedAt > winner.updatedAt)
+    const localIsNewer =
+      !forceApply &&
+      isOnAdminRoute() &&
+      ((dirtyTs > 0 && dirtyTs > winner.updatedAt) || (localUpdatedAt > 0 && localUpdatedAt > winner.updatedAt))
+
+    const safeSetRemoteItem = (key: string, value: string): boolean => {
+      try {
+        rawSetItem(key, value)
+        return true
+      } catch {
+        try {
+          rawRemoveItem('leniva_cad_visual_revisions_v1')
+          rawRemoveItem('leniva_cad_visual_drafts_v1')
+        } catch {}
+        try {
+          rawSetItem(key, value)
+          return true
+        } catch (err) {
+          console.warn(`Skipped oversized remote CMS key "${key}" due to localStorage quota:`, err)
+          return false
+        }
+      }
+    }
 
     let hasUnpushedLocalKeys = localIsNewer
     if (!hasUnpushedLocalKeys && rawGetItem('leniva_admin_auth') === 'true') {
@@ -1108,8 +1131,7 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
                 })
                 const mergedStr = JSON.stringify(mergedArr)
                 if (localVal !== mergedStr) {
-                  rawSetItem(k, mergedStr)
-                  changedAnyKey = true
+                  if (safeSetRemoteItem(k, mergedStr)) changedAnyKey = true
                 }
                 continue
               }
@@ -1141,8 +1163,7 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
                 })
                 const mergedStr = JSON.stringify(mergedArr)
                 if (localVal !== mergedStr) {
-                  rawSetItem(k, mergedStr)
-                  changedAnyKey = true
+                  if (safeSetRemoteItem(k, mergedStr)) changedAnyKey = true
                 }
                 continue
               }
@@ -1152,13 +1173,12 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
           }
 
           if (!localIsNewer && localVal !== remoteVal) {
-            rawSetItem(k, remoteVal)
-            changedAnyKey = true
+            if (safeSetRemoteItem(k, remoteVal)) changedAnyKey = true
           }
         }
       }
       if (!localIsNewer) {
-        rawSetItem(UPDATED_AT_KEY, String(winner.updatedAt))
+        safeSetRemoteItem(UPDATED_AT_KEY, String(winner.updatedAt))
       }
     } finally {
       isApplyingRemoteSync = false
