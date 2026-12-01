@@ -182,6 +182,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (target.closest('[data-leniva-quote-modal="true"], [data-leniva-handled="true"], form, [role="dialog"]')) return
 
       const pathname = window.location.pathname.toLowerCase()
+      if (pathname.includes('/admin')) return
+
+      const href = (target.getAttribute('href') || '').trim().toLowerCase()
+      const hashPart = href.includes('#') ? `#${href.split('#').pop() || ''}` : ''
+      const isEnquiryHash =
+        hashPart === '#enquire' ||
+        hashPart === '#enquiry' ||
+        hashPart === '#quote' ||
+        hashPart === '#request-quote' ||
+        hashPart === '#request-demo'
+
       const isCadRoute =
         pathname.includes('ares') ||
         pathname.includes('sketchup') ||
@@ -192,30 +203,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         pathname.includes('cad-software') ||
         target.closest('[data-cad-software="true"]') !== null
 
-      // ONLY for CAD softwares - never intercept 3D printers or 3D scanners!
-      if (!isCadRoute) return
+      // Brochure clicks only intercepted on CAD software routes; #enquire/#quote hashes work on ALL public pages
+      if (!isEnquiryHash && !isCadRoute) return
 
       const text = (target.textContent || '').trim().toLowerCase()
-      const href = (target.getAttribute('href') || '').toLowerCase()
       const title = (target.getAttribute('title') || '').toLowerCase()
       const downloadAttr = (target.getAttribute('download') || '').toLowerCase()
 
-      const isEnquiryHash =
-        href === '#enquire' ||
-        href === '#enquiry' ||
-        href === '#quote' ||
-        href === '#request-quote' ||
-        href === '#request-demo' ||
-        href.endsWith('/#enquire') ||
-        href.endsWith('/#enquiry') ||
-        href.endsWith('/#quote')
-
       const isBrochureClick =
-        text.includes('brochure') ||
-        href.includes('brochure') ||
-        title.includes('brochure') ||
-        downloadAttr.includes('brochure') ||
-        target.hasAttribute('data-cad-pdf-id')
+        isCadRoute &&
+        (text.includes('brochure') ||
+          href.includes('brochure') ||
+          title.includes('brochure') ||
+          downloadAttr.includes('brochure') ||
+          target.hasAttribute('data-cad-pdf-id'))
 
       if (isEnquiryHash || isBrochureClick) {
         e.preventDefault()
@@ -236,9 +237,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     }
 
+    const handleHashCheck = () => {
+      const pathname = window.location.pathname.toLowerCase()
+      if (pathname.includes('/admin')) return
+      const hash = (window.location.hash || '').toLowerCase()
+      if (hash === '#enquire' || hash === '#enquiry' || hash === '#quote' || hash === '#request-quote' || hash === '#request-demo') {
+        let derivedProduct = document.title.split('|')[0].split('–')[0].trim() || 'General Enquiry'
+        if (derivedProduct.toLowerCase().includes('leniva') || derivedProduct.length < 3) {
+          const h1 = document.querySelector('h1')?.textContent?.trim()
+          if (h1) derivedProduct = h1
+        }
+        openQuoteModal(derivedProduct)
+        try {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search)
+        } catch {}
+      }
+    }
+
+    handleHashCheck()
     document.addEventListener('click', handleDocumentClick, true)
+    window.addEventListener('hashchange', handleHashCheck)
     return () => {
       document.removeEventListener('click', handleDocumentClick, true)
+      window.removeEventListener('hashchange', handleHashCheck)
     }
   }, [])
 
