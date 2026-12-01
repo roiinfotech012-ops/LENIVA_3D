@@ -110,7 +110,7 @@ export const Footer: React.FC = () => {
                 <p className="text-slate-400 mt-1.5 text-[11px]"><strong className="text-slate-300">Hours:</strong> {liveSiteSettings.workingHours}</p>
               )}
               <a
-                href={siteConfig.mapUrl}
+                href={liveSiteSettings.mapUrl || siteConfig.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-red-400 hover:text-red-300 font-semibold inline-flex items-center space-x-1 mt-1 text-xs"
@@ -160,7 +160,7 @@ export const Footer: React.FC = () => {
 
           <div className="flex items-center space-x-4">
             <a
-              href={siteConfig.social.linkedin}
+              href={liveSiteSettings.linkedinUrl || siteConfig.social.linkedin}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 bg-slate-900 hover:bg-red-600 text-slate-400 hover:text-white rounded-lg transition-colors"
@@ -169,7 +169,7 @@ export const Footer: React.FC = () => {
               <Linkedin className="w-4 h-4" />
             </a>
             <a
-              href={siteConfig.social.instagram}
+              href={liveSiteSettings.instagramUrl || siteConfig.social.instagram}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 bg-slate-900 hover:bg-red-600 text-slate-400 hover:text-white rounded-lg transition-colors"
@@ -178,7 +178,7 @@ export const Footer: React.FC = () => {
               <Instagram className="w-4 h-4" />
             </a>
             <a
-              href={siteConfig.social.youtube}
+              href={liveSiteSettings.youtubeUrl || siteConfig.social.youtube}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 bg-slate-900 hover:bg-red-600 text-slate-400 hover:text-white rounded-lg transition-colors"
@@ -187,7 +187,7 @@ export const Footer: React.FC = () => {
               <Youtube className="w-4 h-4" />
             </a>
             <a
-              href={siteConfig.social.facebook}
+              href={liveSiteSettings.facebookUrl || siteConfig.social.facebook}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 bg-slate-900 hover:bg-red-600 text-slate-400 hover:text-white rounded-lg transition-colors"

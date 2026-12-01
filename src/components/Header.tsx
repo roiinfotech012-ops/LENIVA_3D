@@ -235,13 +235,13 @@ export const Header: React.FC = () => {
                 <span>Warranty & Support</span>
               </Link>
               <div className="flex items-center space-x-2 text-slate-500 shrink-0">
-                <a href={siteConfig.social.linkedin} target="_blank" rel="noopener noreferrer" className="p-0.5 hover:text-[#0077b5] transition-colors" aria-label="LinkedIn">
+                <a href={liveSiteSettings.linkedinUrl || siteConfig.social.linkedin} target="_blank" rel="noopener noreferrer" className="p-0.5 hover:text-[#0077b5] transition-colors" aria-label="LinkedIn">
                   <Linkedin className="w-3.5 h-3.5 text-[#0077b5]" />
                 </a>
-                <a href={siteConfig.social.youtube} target="_blank" rel="noopener noreferrer" className="p-0.5 hover:text-[#ff0000] transition-colors" aria-label="YouTube">
+                <a href={liveSiteSettings.youtubeUrl || siteConfig.social.youtube} target="_blank" rel="noopener noreferrer" className="p-0.5 hover:text-[#ff0000] transition-colors" aria-label="YouTube">
                   <Youtube className="w-3.5 h-3.5 text-[#ff0000]" />
                 </a>
-                <a href={siteConfig.social.instagram} target="_blank" rel="noopener noreferrer" className="p-0.5 hover:text-[#e1306c] transition-colors" aria-label="Instagram">
+                <a href={liveSiteSettings.instagramUrl || siteConfig.social.instagram} target="_blank" rel="noopener noreferrer" className="p-0.5 hover:text-[#e1306c] transition-colors" aria-label="Instagram">
                   <Instagram className="w-3.5 h-3.5 text-[#e1306c]" />
                 </a>
               </div>

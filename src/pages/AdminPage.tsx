@@ -410,6 +410,11 @@ export default function AdminPage() {
     address: 'No. 106, 1st Floor, Carmel Complex, 1/7, Geddalahalli, Hennur Main Road, Kothanur Post, Bengaluru, Karnataka - 560077',
     workingHours: 'Monday – Friday: 9:30 AM – 6:00 PM IST | Saturday: 9:30 AM – 1:30 PM IST',
     bannerNotice: '',
+    mapUrl: 'https://maps.app.goo.gl/mRYmynB2nqdbWift6',
+    linkedinUrl: 'https://linkedin.com/company/leniva-cad-solutions',
+    instagramUrl: 'https://www.instagram.com/leniva_cad_solutions?stkn=d3Jva3RudW9hMGFp',
+    youtubeUrl: 'https://youtube.com/@lenivacadsolutions',
+    facebookUrl: 'https://facebook.com/lenivacadsolutions',
   }
 
   const [siteSettings, setSiteSettings] = useState<any>(() => {
@@ -9775,6 +9780,59 @@ export default function AdminPage() {
                     placeholder="Monday – Friday: 9:30 AM – 6:00 PM IST | Saturday: 9:30 AM – 1:30 PM IST"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
                   />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Google Maps URL</label>
+                    <input
+                      type="url"
+                      value={siteSettings.mapUrl || ''}
+                      onChange={e => setSiteSettings({ ...siteSettings, mapUrl: e.target.value })}
+                      placeholder="https://maps.app.goo.gl/..."
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">LinkedIn URL</label>
+                    <input
+                      type="url"
+                      value={siteSettings.linkedinUrl || ''}
+                      onChange={e => setSiteSettings({ ...siteSettings, linkedinUrl: e.target.value })}
+                      placeholder="https://linkedin.com/company/..."
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Instagram URL</label>
+                    <input
+                      type="url"
+                      value={siteSettings.instagramUrl || ''}
+                      onChange={e => setSiteSettings({ ...siteSettings, instagramUrl: e.target.value })}
+                      placeholder="https://www.instagram.com/..."
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">YouTube URL</label>
+                    <input
+                      type="url"
+                      value={siteSettings.youtubeUrl || ''}
+                      onChange={e => setSiteSettings({ ...siteSettings, youtubeUrl: e.target.value })}
+                      placeholder="https://youtube.com/@..."
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Facebook URL</label>
+                    <input
+                      type="url"
+                      value={siteSettings.facebookUrl || ''}
+                      onChange={e => setSiteSettings({ ...siteSettings, facebookUrl: e.target.value })}
+                      placeholder="https://facebook.com/..."
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl"
+                    />
+                  </div>
                 </div>
 
                 <div className="pt-2 flex items-center justify-between">

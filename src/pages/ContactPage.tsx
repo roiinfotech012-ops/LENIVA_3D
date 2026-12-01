@@ -102,7 +102,7 @@ export const ContactPage: React.FC = () => {
                     <strong className="block text-slate-900 font-semibold mb-0.5">ADDRESS</strong>
                     <p className="text-slate-600 leading-relaxed">{liveSiteSettings.address}</p>
                     <a
-                      href={siteConfig.mapUrl}
+                      href={liveSiteSettings.mapUrl || siteConfig.mapUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-red-600 hover:text-red-700 font-bold inline-flex items-center space-x-1 mt-1 text-xs"
@@ -151,7 +151,7 @@ export const ContactPage: React.FC = () => {
                 {liveSiteSettings.address}
               </p>
               <a
-                href={siteConfig.mapUrl}
+                href={liveSiteSettings.mapUrl || siteConfig.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center space-x-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-all shadow-md mt-1"

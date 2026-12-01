@@ -12,6 +12,11 @@ export interface SiteSettingsType {
   workingHours: string
   whatsapp: string
   bannerNotice: string
+  mapUrl?: string
+  linkedinUrl?: string
+  instagramUrl?: string
+  youtubeUrl?: string
+  facebookUrl?: string
 }
 
 const defaultSiteSettings: SiteSettingsType = {
@@ -23,6 +28,11 @@ const defaultSiteSettings: SiteSettingsType = {
   workingHours: siteConfig.workingHours,
   whatsapp: siteConfig.whatsappNumber,
   bannerNotice: '',
+  mapUrl: siteConfig.mapUrl,
+  linkedinUrl: siteConfig.social.linkedin,
+  instagramUrl: siteConfig.social.instagram,
+  youtubeUrl: siteConfig.social.youtube,
+  facebookUrl: siteConfig.social.facebook,
 }
 
 const getStoredSiteSettings = (): SiteSettingsType => {
