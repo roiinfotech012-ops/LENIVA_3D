@@ -627,6 +627,8 @@ export default function App() {
             {/* 7. Company & Support */}
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/enquire" element={<HomePage />} />
+            <Route path="/quote" element={<HomePage />} />
             <Route path="/careers" element={<CareersPage />} />
             <Route path="/become-a-reseller" element={<ResellerPage />} />
 

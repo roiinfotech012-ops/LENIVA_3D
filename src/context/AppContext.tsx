@@ -196,12 +196,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const href = (target.getAttribute('href') || '').trim().toLowerCase()
       const hashPart = href.includes('#') ? `#${href.split('#').pop() || ''}` : ''
+      const cleanHrefPath = href.split('#')[0].split('?')[0].replace(/^https?:\/\/[^/]+/, '')
       const isEnquiryHash =
         hashPart === '#enquire' ||
         hashPart === '#enquiry' ||
         hashPart === '#quote' ||
         hashPart === '#request-quote' ||
-        hashPart === '#request-demo'
+        hashPart === '#request-demo' ||
+        cleanHrefPath === '/enquire' ||
+        cleanHrefPath === '/quote'
 
       const isCadRoute =
         pathname.includes('ares') ||
@@ -251,16 +254,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const pathname = window.location.pathname.toLowerCase()
       if (pathname.includes('/admin')) return
       const hash = (window.location.hash || '').toLowerCase()
-      if (hash === '#enquire' || hash === '#enquiry' || hash === '#quote' || hash === '#request-quote' || hash === '#request-demo') {
+      if (
+        pathname === '/enquire' ||
+        pathname === '/quote' ||
+        hash === '#enquire' ||
+        hash === '#enquiry' ||
+        hash === '#quote' ||
+        hash === '#request-quote' ||
+        hash === '#request-demo'
+      ) {
         let derivedProduct = document.title.split('|')[0].split('–')[0].trim() || 'General Enquiry'
         if (derivedProduct.toLowerCase().includes('leniva') || derivedProduct.length < 3) {
           const h1 = document.querySelector('h1')?.textContent?.trim()
           if (h1) derivedProduct = h1
         }
         openQuoteModal(derivedProduct)
-        try {
-          window.history.replaceState(null, '', window.location.pathname + window.location.search)
-        } catch {}
+        if (hash) {
+          try {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search)
+          } catch {}
+        }
       }
     }
 
