@@ -472,6 +472,22 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
       // ignore
     }
 
+    // Ensure core default CAD mega-menu products (e.g. ARES Commander) are never dropped unless explicitly deleted
+    for (const defCat of DEFAULT_NAVIGATION_CONFIG.cadMegaMenu.categories) {
+      const targetCat = config.cadMegaMenu.categories.find(c => c.id === defCat.id)
+      if (!targetCat) continue
+      defCat.products.forEach((defProd, defIdx) => {
+        const cleanDefSlug = defProd.slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase()
+        if (deletedKeys.has(cleanDefSlug) || deletedKeys.has(cleanDefSlug.replace(/-/g, '_'))) return
+        const exists = targetCat.products.some(
+          p => p.slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase() === cleanDefSlug
+        )
+        if (!exists) {
+          targetCat.products.splice(Math.min(defIdx, targetCat.products.length), 0, { ...defProd })
+        }
+      })
+    }
+
     // Filter deleted keys & resolve live visual hero images for all mega-menu items
     config.cadMegaMenu.categories = config.cadMegaMenu.categories.map(cat => ({
       ...cat,
