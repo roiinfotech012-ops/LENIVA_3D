@@ -325,20 +325,26 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
       collectFromVisualMap('leniva_cad_visual_drafts_v1')
     } catch {}
 
-    const deletedKeys = new Set<string>()
-    try {
-      for (const dk of ['leniva_deleted_cad_keys', 'leniva_deleted_printer_keys', 'leniva_deleted_scanner_keys']) {
-        const arr = JSON.parse(localStorage.getItem(dk) || '[]')
+    const readDeletedSet = (storageKey: string): Set<string> => {
+      const set = new Set<string>()
+      try {
+        const arr = JSON.parse(localStorage.getItem(storageKey) || '[]')
         if (Array.isArray(arr)) {
           for (const k of arr) {
             if (typeof k === 'string') {
-              deletedKeys.add(k.toLowerCase())
-              deletedKeys.add(k.replace(/^(printer_|cad_|scanner_|filament_)/, '').replace(/_/g, '-').toLowerCase())
+              set.add(k.toLowerCase())
+              set.add(k.replace(/^(printer_|cad_|scanner_|filament_)/, '').replace(/_/g, '-').toLowerCase())
             }
           }
         }
-      }
-    } catch {}
+      } catch {}
+      return set
+    }
+    const deletedCadKeys = readDeletedSet('leniva_deleted_cad_keys')
+    const deletedHardwareKeys = new Set<string>([
+      ...readDeletedSet('leniva_deleted_printer_keys'),
+      ...readDeletedSet('leniva_deleted_scanner_keys'),
+    ])
 
     const resolveSlugImg = (slug: string, fallbackImg?: string, defaultFallback = '/images/software/ares-commander.jpg') => {
       const clean = (slug || '').replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase()
@@ -387,7 +393,6 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
         const slug = item.slug || item.id
         if (!slug || !item.name) continue
         const cleanSlug = slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '')
-        if (deletedKeys.has(cleanSlug.toLowerCase()) || deletedKeys.has((item.id || '').toLowerCase())) continue
 
         // Check if CAD Software
         const isCad =
@@ -404,6 +409,9 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
           name.includes('vray') ||
           name.includes('enscape') ||
           name.includes('corona')
+
+        const relevantDeleted = isCad ? deletedCadKeys : deletedHardwareKeys
+        if (relevantDeleted.has(cleanSlug.toLowerCase()) || relevantDeleted.has((item.id || '').toLowerCase())) continue
 
         if (isCad) {
           let targetBrandId: 'ares' | 'sketchup' | 'chaos' = 'ares'
@@ -478,7 +486,7 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
       if (!targetCat) continue
       defCat.products.forEach((defProd, defIdx) => {
         const cleanDefSlug = defProd.slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase()
-        if (deletedKeys.has(cleanDefSlug) || deletedKeys.has(cleanDefSlug.replace(/-/g, '_'))) return
+        if (deletedCadKeys.has(cleanDefSlug) || deletedCadKeys.has(cleanDefSlug.replace(/-/g, '_'))) return
         const exists = targetCat.products.some(
           p => p.slug.replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase() === cleanDefSlug
         )
@@ -494,7 +502,7 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
       products: cat.products
         .filter(p => {
           const clean = (p.slug || '').replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase()
-          return !deletedKeys.has(clean) && !deletedKeys.has(clean.replace(/-/g, '_'))
+          return !deletedCadKeys.has(clean) && !deletedCadKeys.has(clean.replace(/-/g, '_'))
         })
         .map(p => ({
           ...p,
@@ -507,7 +515,7 @@ export const getStoredNavigationConfig = (): MasterNavigationConfig => {
       products: cat.products
         .filter(p => {
           const clean = (p.slug || '').replace(/^\/+products\/+/, '').replace(/^\/+/, '').toLowerCase()
-          return !deletedKeys.has(clean) && !deletedKeys.has(clean.replace(/-/g, '_'))
+          return !deletedHardwareKeys.has(clean) && !deletedHardwareKeys.has(clean.replace(/-/g, '_'))
         })
         .map(p => ({
           ...p,

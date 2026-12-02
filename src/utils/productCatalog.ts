@@ -390,25 +390,36 @@ const applyCadEditsToCatalog = (items: ProductItem[]): ProductItem[] => {
       } catch {}
     }
 
-    // 2. Filter out any deleted keys from leniva_deleted_cad_keys, leniva_deleted_printer_keys, leniva_deleted_scanner_keys
-    const deletedKeys = new Set<string>()
-    for (const delStorageKey of ['leniva_deleted_cad_keys', 'leniva_deleted_printer_keys', 'leniva_deleted_scanner_keys']) {
+    // 2. Filter out deleted keys by their own product type (CAD vs Printer vs Scanner)
+    const readDeleted = (delStorageKey: string): Set<string> => {
+      const set = new Set<string>()
       try {
         const arr = JSON.parse(localStorage.getItem(delStorageKey) || '[]')
         if (Array.isArray(arr)) {
           arr.forEach((k: string) => {
             if (!k) return
-            deletedKeys.add(k.toLowerCase())
-            deletedKeys.add(k.replace(/^(printer_|cad_|scanner_)/, '').replace(/_/g, '-').toLowerCase())
+            set.add(k.toLowerCase())
+            set.add(k.replace(/^(printer_|cad_|scanner_)/, '').replace(/_/g, '-').toLowerCase())
           })
         }
       } catch {}
+      return set
     }
-    if (deletedKeys.size > 0) {
+    const deletedCadKeys = readDeleted('leniva_deleted_cad_keys')
+    const deletedHardwareKeys = new Set<string>([
+      ...readDeleted('leniva_deleted_printer_keys'),
+      ...readDeleted('leniva_deleted_scanner_keys'),
+    ])
+    if (deletedCadKeys.size > 0 || deletedHardwareKeys.size > 0) {
       working = working.filter(item => {
         const s = (item.slug || item.id || '').toLowerCase()
         const mappedCadKey = CAD_SLUG_TO_KEY_MAP[s] || s.replace(/-/g, '_')
-        return !deletedKeys.has(s) && !deletedKeys.has(mappedCadKey)
+        const isCadItem =
+          (item.category_slug || '').toLowerCase() === 'cad-software' ||
+          (item.technology || '').toLowerCase().includes('software') ||
+          Boolean(CAD_SLUG_TO_KEY_MAP[s])
+        const relevant = isCadItem ? deletedCadKeys : deletedHardwareKeys
+        return !relevant.has(s) && !relevant.has(mappedCadKey)
       })
     }
 
