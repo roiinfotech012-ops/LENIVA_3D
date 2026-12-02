@@ -470,10 +470,14 @@ const applyCadEditsToCatalog = (items: ProductItem[]): ProductItem[] => {
         ov.customPrinterMeta?.shortDescription ||
         item.short_description
 
+      const defaultMatch = defaultCatalog.find(d => d.slug === item.slug || d.id === item.id)
+      const sanitizeImg = (img?: string) => (img && img.startsWith('/src/assets/') ? defaultMatch?.hero_image || '/images/products/pratham-mini.png' : img)
+      const safeHeroImg = sanitizeImg(heroImg || item.hero_image) || defaultMatch?.hero_image || item.hero_image
+
       return {
         ...item,
-        hero_image: heroImg || item.hero_image,
-        images: heroImg ? [heroImg, ...(item.images || []).slice(1)] : item.images,
+        hero_image: safeHeroImg,
+        images: safeHeroImg ? [safeHeroImg, ...(item.images || []).slice(1).map((u: string) => sanitizeImg(u) || u)] : item.images,
         brochure_url: brochureUrl || item.brochure_url,
         hero_heading: headline || item.hero_heading,
         short_description: shortDesc || item.short_description,

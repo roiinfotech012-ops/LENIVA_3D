@@ -28,6 +28,7 @@ import { resolveVisualProductKeyFromCatalogProduct } from '../utils/cadVisualEdi
 
 function getResolvedFilamentImage(product: FilamentProduct): string {
   if (typeof window === 'undefined') return product.image
+  const isBrokenDevPath = (u?: string) => typeof u === 'string' && u.startsWith('/src/assets/')
   try {
     const visualItem = resolveVisualProductKeyFromCatalogProduct(product.slug || product.id)
     const pubMap = JSON.parse(window.localStorage.getItem('leniva_cad_visual_published_v1') || '{}')
@@ -37,7 +38,7 @@ function getResolvedFilamentImage(product: FilamentProduct): string {
       payload?.elementOverrides?.['hero.image']?.src ||
       payload?.elementOverrides?.['auto:img:0']?.src ||
       payload?.dataOverrides?.hero?.image
-    if (visualImg) return visualImg
+    if (visualImg && !isBrokenDevPath(visualImg)) return visualImg
 
     const catalog = JSON.parse(window.localStorage.getItem('leniva_admin_products_catalog') || '[]')
     if (Array.isArray(catalog)) {
@@ -46,7 +47,7 @@ function getResolvedFilamentImage(product: FilamentProduct): string {
         const cs = (c?.slug || c?.id || '').toLowerCase()
         return cs === s || cs === (product.id || '').toLowerCase() || (s.includes('white') && cs.includes('white')) || (s.includes('gold') && cs.includes('gold')) || ((s.includes('grey') || s.includes('silver')) && (cs.includes('grey') || cs.includes('silver')))
       })
-      if (match?.hero_image) return match.hero_image
+      if (match?.hero_image && !isBrokenDevPath(match.hero_image)) return match.hero_image
     }
   } catch {}
   return product.image
@@ -82,6 +83,13 @@ const FilamentCard: React.FC<{ product: FilamentProduct }> = ({ product }) => {
           alt={`${product.color} ${product.material} 3D Printer Filament Spool`}
           className="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
+          onError={(e) => {
+            const img = e.currentTarget
+            if (img.src !== product.image && !img.dataset.fallbackApplied) {
+              img.dataset.fallbackApplied = '1'
+              img.src = product.image
+            }
+          }}
         />
 
         {/* Badges */}
@@ -266,6 +274,13 @@ export const FilamentDetailPage: React.FC<{ forcedSlug?: string }> = ({ forcedSl
                 src={liveDetailImage}
                 alt={product.name}
                 className="w-full max-w-xs mx-auto object-contain"
+                onError={(e) => {
+                  const img = e.currentTarget
+                  if (img.src !== product.image && !img.dataset.fallbackApplied) {
+                    img.dataset.fallbackApplied = '1'
+                    img.src = product.image
+                  }
+                }}
               />
               <div className="absolute top-4 left-4 flex flex-col gap-1 z-10">
                 <span
