@@ -1237,25 +1237,21 @@ export default function AdminPage() {
         ])
       }
 
-      // Site settings
-      if (settingsVal && settingsVal.general_info && settingsVal.general_info.phone && !settingsVal.general_info.phone.includes('90234')) {
-        setSiteSettings(settingsVal.general_info)
-      } else {
-        const saved = localStorage.getItem('leniva_site_settings')
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved)
-            if (parsed.phone && !parsed.phone.includes('90234')) {
-              setSiteSettings({ ...defaultSiteSettings, ...parsed })
-            } else {
-              setSiteSettings(defaultSiteSettings)
-            }
-          } catch (e) {
+      // Site settings (strictly read from cloud-synced leniva_site_settings)
+      const saved = localStorage.getItem('leniva_site_settings')
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved)
+          if (parsed.phone && !parsed.phone.includes('90234')) {
+            setSiteSettings({ ...defaultSiteSettings, ...parsed })
+          } else {
             setSiteSettings(defaultSiteSettings)
           }
-        } else {
+        } catch (e) {
           setSiteSettings(defaultSiteSettings)
         }
+      } else {
+        setSiteSettings(defaultSiteSettings)
       }
 
       // Set Stats

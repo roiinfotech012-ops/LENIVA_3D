@@ -1283,12 +1283,12 @@ function runReleaseLocalStorageMigration(): void {
       }
     }
 
-    // 3. Clean stale site settings operational hours
+    // 3. Clean stale site settings (only if workingHours is missing)
     const rawSettings = rawGetItem('leniva_site_settings')
     if (rawSettings) {
       try {
         const parsedSettings = JSON.parse(rawSettings)
-        if (parsedSettings && typeof parsedSettings === 'object') {
+        if (parsedSettings && typeof parsedSettings === 'object' && !parsedSettings.workingHours) {
           parsedSettings.workingHours = 'Monday – Friday: 9:30 AM – 6:00 PM IST | Saturday: 9:30 AM – 1:30 PM IST'
           rawSetItem('leniva_site_settings', JSON.stringify(parsedSettings))
         }

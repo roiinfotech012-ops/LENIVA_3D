@@ -62,6 +62,9 @@ export default async function handler(req, res) {
       for (const row of result.rows || []) {
         map[row.key] = row.value
       }
+      if (map.leniva_site_settings && typeof map.leniva_site_settings === 'object') {
+        map.general_info = map.leniva_site_settings
+      }
       return res.status(200).json(map)
     }
 

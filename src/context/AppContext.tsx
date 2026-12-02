@@ -119,7 +119,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Search Modal state
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false)
 
-  // Live Site Settings reactive state
+  // Live Site Settings reactive state (single source of truth: leniva_site_settings via /api/cms)
   const [liveSiteSettings, setLiveSiteSettings] = useState<SiteSettingsType>(getStoredSiteSettings)
 
   // Listen to leniva_site_settings_updated & leniva_cloud_cms_synced events
@@ -135,30 +135,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       window.removeEventListener('leniva_cloud_cms_synced', handleUpdate)
       window.removeEventListener('storage', handleUpdate)
     }
-  }, [])
-
-  // Fetch live settings from PostgreSQL on mount only if localStorage does not already have synced settings
-  useEffect(() => {
-    const hasLocal = typeof window !== 'undefined' && Boolean(localStorage.getItem('leniva_site_settings'))
-    if (hasLocal) return
-    fetch('/api/settings')
-      .then(r => r.json())
-      .then(data => {
-        if (data?.general_info) {
-          setLiveSiteSettings(prev => {
-            const merged = { ...prev, ...data.general_info }
-            try {
-              localStorage.setItem('leniva_site_settings', JSON.stringify(merged))
-            } catch {
-              // ignore
-            }
-            return merged
-          })
-        }
-      })
-      .catch(() => {
-        // Silently fall back to localStorage/siteConfig defaults
-      })
   }, [])
 
   useEffect(() => {
