@@ -42,6 +42,15 @@ const getStoredSiteSettings = (): SiteSettingsType => {
       const parsed = JSON.parse(saved)
       if (parsed && typeof parsed === 'object') {
         const merged = { ...defaultSiteSettings, ...parsed }
+        if (!merged.email || /contact@lenivacadsolution\.in/i.test(merged.email)) {
+          merged.email = defaultSiteSettings.email
+        }
+        if (!merged.phone || merged.phone.includes('90234')) {
+          merged.phone = defaultSiteSettings.phone
+        }
+        if (!merged.address || /^ahmedabad,\s*gujarat/i.test(merged.address.trim())) {
+          merged.address = defaultSiteSettings.address
+        }
         if (!merged.workingHours || !merged.workingHours.trim()) {
           merged.workingHours = defaultSiteSettings.workingHours
         }

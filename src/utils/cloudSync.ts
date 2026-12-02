@@ -1391,8 +1391,8 @@ function installGlobalEnquiryFormListener(): void {
           }
         }
 
-        // Ignore forms that don't have at least an email or phone (e.g., search bars or review forms)
-        if (!email && !phone) return
+        // Ignore forms that don't have both email and phone
+        if (!email || !phone) return
 
         const pageTitle = (typeof document !== 'undefined' ? document.title.split('|')[0].split('–')[0].trim() : '') || 'Website Enquiry'
         submitCentralizedEnquiry({

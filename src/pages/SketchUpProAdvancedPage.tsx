@@ -730,12 +730,13 @@ export default function SketchUpProAdvancedPage() {
                 ))}
 
                 <div className="pt-4 space-y-3">
-                  <Link
-                    to="/contact"
-                    className="block w-full py-3.5 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition-colors text-center"
+                  <button
+                    type="button"
+                    onClick={() => openQuoteModal('SketchUp Pro Advanced Workflows')}
+                    className="block w-full py-3.5 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition-colors text-center cursor-pointer"
                   >
                     Enquire Now
-                  </Link>
+                  </button>
                   <button
                     onClick={() => openQuoteModal('SketchUp Pro Advanced Workflows Free Trial')}
                     className="block w-full py-3.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors text-center cursor-pointer"

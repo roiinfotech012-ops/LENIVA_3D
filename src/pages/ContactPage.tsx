@@ -31,6 +31,16 @@ export const ContactPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const cleanEmail = (formData.email || '').trim()
+    const cleanPhone = (formData.phone || '').trim()
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      alert('Please enter a valid Official Email Address')
+      return
+    }
+    if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 7) {
+      alert('Please enter a valid Phone / Mobile Number')
+      return
+    }
     setIsSubmitting(true)
     try {
       await recordCustomerEnquiry({
