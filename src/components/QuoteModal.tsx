@@ -101,11 +101,16 @@ export const QuoteModal: React.FC = () => {
     if (isSubmitting) return
 
     const name = (formData.fullName || '').trim()
+    const company = (formData.company || '').trim()
     const email = (formData.email || '').trim()
     const phone = (formData.phone || '').trim()
 
     if (!name) {
       alert('Please enter your Full Name')
+      return
+    }
+    if (!company) {
+      alert('Please enter your Company / Organization')
       return
     }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
