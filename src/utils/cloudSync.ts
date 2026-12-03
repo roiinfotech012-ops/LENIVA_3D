@@ -1106,70 +1106,10 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
           const remoteVal = cleanCloudKeys[k]
           const localVal = rawGetItem(k)
 
-          if (k === 'leniva_admin_quotes') {
-            try {
-              const localArr = localVal ? JSON.parse(localVal) : []
-              const remoteArr = remoteVal ? JSON.parse(remoteVal) : []
-              if (Array.isArray(localArr) && Array.isArray(remoteArr)) {
-                const mapById = new Map<string, any>()
-                for (const item of localArr) {
-                  if (item && (item.id != null || item.enquiry_number)) {
-                    mapById.set(String(item.enquiry_number || item.id), item)
-                  }
-                }
-                for (const item of remoteArr) {
-                  if (item && (item.id != null || item.enquiry_number)) {
-                    const key = String(item.enquiry_number || item.id)
-                    const existing = mapById.get(key)
-                    mapById.set(key, existing ? { ...existing, ...item } : item)
-                  }
-                }
-                const mergedArr = Array.from(mapById.values()).sort((a, b) => {
-                  const tsA = new Date(a.created_at || 0).getTime() || Number(a.id || 0)
-                  const tsB = new Date(b.created_at || 0).getTime() || Number(b.id || 0)
-                  return tsB - tsA
-                })
-                const mergedStr = JSON.stringify(mergedArr)
-                if (localVal !== mergedStr) {
-                  if (safeSetRemoteItem(k, mergedStr)) changedAnyKey = true
-                }
-                continue
-              }
-            } catch {
-              // fallback
-            }
-          } else if (k === 'leniva_admin_contacts' || k === 'leniva_admin_enquiries') {
-            try {
-              const localArr = localVal ? JSON.parse(localVal) : []
-              const remoteArr = remoteVal ? JSON.parse(remoteVal) : []
-              if (Array.isArray(localArr) && Array.isArray(remoteArr)) {
-                const mapById = new Map<string, any>()
-                for (const item of localArr) {
-                  if (item && (item.id != null || item.enquiry_number)) {
-                    mapById.set(String(item.enquiry_number || item.id), item)
-                  }
-                }
-                for (const item of remoteArr) {
-                  if (item && (item.id != null || item.enquiry_number)) {
-                    const key = String(item.enquiry_number || item.id)
-                    const existing = mapById.get(key)
-                    mapById.set(key, existing ? { ...existing, ...item } : item)
-                  }
-                }
-                const mergedArr = Array.from(mapById.values()).sort((a, b) => {
-                  const tsA = new Date(a.created_at || 0).getTime() || Number(a.id || 0)
-                  const tsB = new Date(b.created_at || 0).getTime() || Number(b.id || 0)
-                  return tsB - tsA
-                })
-                const mergedStr = JSON.stringify(mergedArr)
-                if (localVal !== mergedStr) {
-                  if (safeSetRemoteItem(k, mergedStr)) changedAnyKey = true
-                }
-                continue
-              }
-            } catch {
-              // fallback
-            }
+          // Only merge local + remote enquiry arrays if this browser actually has newer unsynced local edits;
+          // otherwise trust the server list directly so Admin/DB deletions are never resurrected.
+          if (localIsNewer && (k === 'leniva_admin_quotes' || k === 'leniva_admin_contacts' || k === 'leniva_admin_enquiries')) {
+            continue
           }
 
           if (!localIsNewer && localVal !== remoteVal) {

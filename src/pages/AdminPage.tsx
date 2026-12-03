@@ -1341,7 +1341,7 @@ export default function AdminPage() {
     saveStoredQuotes(updated)
     if (selectedQuote?.id === id) setSelectedQuote(null)
     fetch(`/api/quotes/${id}`, { method: 'DELETE' }).catch(() => null)
-    pushCmsStateToCloud().catch(() => false)
+    pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
   }
 
   // Product operations
@@ -1751,7 +1751,7 @@ export default function AdminPage() {
     saveStoredContacts(updated)
     if (selectedContact?.id === id) setSelectedContact(null)
     fetch(`/api/contacts/${id}`, { method: 'DELETE' }).catch(() => null)
-    pushCmsStateToCloud().catch(() => false)
+    pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
   }
 
   // Counts by category
@@ -2023,7 +2023,7 @@ export default function AdminPage() {
     saveStoredEnquiries(updated)
     if (selectedEnquiry?.id === id) setSelectedEnquiry(null)
     fetch(`/api/enquiries?id=${id}`, { method: 'DELETE' }).catch(() => null)
-    pushCmsStateToCloud({ isEnquirySubmission: true }).catch(() => false)
+    pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
   }
 
   const handleUpdateEnquiryStatus = async (id: number, newStatus: StoredEnquiryRecord['status']) => {
