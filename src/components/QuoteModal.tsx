@@ -93,7 +93,8 @@ export const QuoteModal: React.FC = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target
-    setFormData(prev => ({ ...prev, [name]: value }))
+    const nextValue = name === 'phone' ? value.replace(/\D/g, '') : value
+    setFormData(prev => ({ ...prev, [name]: nextValue }))
   }
 
   const handleSubmit = async (e?: React.FormEvent) => {
@@ -290,11 +291,13 @@ export const QuoteModal: React.FC = () => {
                 <div className="relative">
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     name="phone"
                     required
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="+91 98765 43210"
+                    placeholder="9876543210"
                     className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none"
                   />
                   <Phone className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />

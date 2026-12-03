@@ -26,7 +26,9 @@ export const ContactPage: React.FC = () => {
   const [isSubmitted, setIsSubmitted] = useState(false)
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }))
+    const { name, value } = e.target
+    const nextValue = name === 'phone' ? value.replace(/\D/g, '') : value
+    setFormData(prev => ({ ...prev, [name]: nextValue }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -253,6 +255,8 @@ export const ContactPage: React.FC = () => {
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
                       name="phone"
                       required
                       value={formData.phone}
