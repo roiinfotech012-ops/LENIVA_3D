@@ -105,20 +105,12 @@ export const QuoteModal: React.FC = () => {
     const email = (formData.email || '').trim()
     const phone = (formData.phone || '').trim()
 
-    if (!name) {
-      alert('Please enter your Full Name')
+    if (!name || !company || !email || !phone) {
+      alert('Please fill all the fields')
       return
     }
-    if (!company) {
-      alert('Please enter your Company / Organization')
-      return
-    }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      alert('Please enter a valid Corporate Email Address')
-      return
-    }
-    if (!phone || phone.replace(/\D/g, '').length < 7) {
-      alert('Please enter a valid Contact Phone / WhatsApp Number')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || phone.replace(/\D/g, '').length < 7) {
+      alert('Please fill all the fields with a valid Email Address and Phone Number')
       return
     }
 

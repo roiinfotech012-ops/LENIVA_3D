@@ -35,20 +35,12 @@ export const ContactPage: React.FC = () => {
     const cleanCompany = (formData.company || '').trim()
     const cleanEmail = (formData.email || '').trim()
     const cleanPhone = (formData.phone || '').trim()
-    if (!cleanName) {
-      alert('Please enter your Full Name')
+    if (!cleanName || !cleanCompany || !cleanEmail || !cleanPhone) {
+      alert('Please fill all the fields')
       return
     }
-    if (!cleanCompany) {
-      alert('Please enter your Company / Organization')
-      return
-    }
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      alert('Please enter a valid Official Email Address')
-      return
-    }
-    if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 7) {
-      alert('Please enter a valid Phone / Mobile Number')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanPhone.replace(/\D/g, '').length < 7) {
+      alert('Please fill all the fields with a valid Email Address and Phone Number')
       return
     }
     setIsSubmitting(true)
