@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Shield,
@@ -949,8 +949,11 @@ export default function AdminPage() {
     localStorage.removeItem('leniva_admin_auth')
   }
 
+  const isDeletingRef = useRef(false)
+
   // Load initial backend, Cloud CMS & PostgreSQL data with comprehensive local fallbacks
   const loadAllData = async () => {
+    if (isDeletingRef.current) return
     setIsLoading(true)
     try {
       await Promise.race([
@@ -1336,31 +1339,42 @@ export default function AdminPage() {
 
   const handleDeleteQuote = async (id: number) => {
     if (!confirm('Are you sure you want to delete this quote inquiry?')) return
-    const target = quotes.find(q => q.id === id)
-    const updatedQuotes = quotes.filter(q => q.id !== id)
-    setQuotes(updatedQuotes)
-    saveStoredQuotes(updatedQuotes)
-    if (selectedQuote?.id === id) setSelectedQuote(null)
+    isDeletingRef.current = true
+    try {
+      const nowStr = String(Date.now())
+      try {
+        localStorage.setItem('leniva_cms_dirty_ts_v1', nowStr)
+        localStorage.setItem('leniva_cms_updated_at_v1', nowStr)
+      } catch {}
 
-    const updatedEnquiries = enquiries.filter(e =>
-      e.id !== id && !(target && e.email === target.email && e.customer_name === target.name && e.created_at === target.created_at)
-    )
-    if (updatedEnquiries.length !== enquiries.length) {
-      setEnquiries(updatedEnquiries)
-      saveStoredEnquiries(updatedEnquiries)
+      const target = quotes.find(q => q.id === id)
+      const updatedQuotes = quotes.filter(q => q.id !== id)
+      setQuotes(updatedQuotes)
+      saveStoredQuotes(updatedQuotes)
+      if (selectedQuote?.id === id) setSelectedQuote(null)
+
+      const updatedEnquiries = enquiries.filter(e =>
+        e.id !== id && !(target && e.email === target.email && e.customer_name === target.name && e.created_at === target.created_at)
+      )
+      if (updatedEnquiries.length !== enquiries.length) {
+        setEnquiries(updatedEnquiries)
+        saveStoredEnquiries(updatedEnquiries)
+      }
+
+      const updatedContacts = getStoredContacts().filter(c =>
+        c.id !== id && !(target && c.email === target.email && c.name === target.name && c.created_at === target.created_at)
+      )
+      setContacts(updatedContacts)
+      saveStoredContacts(updatedContacts)
+
+      await Promise.all([
+        fetch(`/api/quotes/${id}`, { method: 'DELETE' }).catch(() => null),
+        fetch(`/api/enquiries?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' }).catch(() => null),
+      ])
+      await pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
+    } finally {
+      isDeletingRef.current = false
     }
-
-    const updatedContacts = getStoredContacts().filter(c =>
-      c.id !== id && !(target && c.email === target.email && c.name === target.name && c.created_at === target.created_at)
-    )
-    setContacts(updatedContacts)
-    saveStoredContacts(updatedContacts)
-
-    await Promise.all([
-      fetch(`/api/quotes/${id}`, { method: 'DELETE' }).catch(() => null),
-      fetch(`/api/enquiries?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' }).catch(() => null),
-    ])
-    await pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
   }
 
   // Product operations
@@ -2068,31 +2082,42 @@ export default function AdminPage() {
 
   const handleDeleteEnquiry = async (id: number) => {
     if (!confirm('Are you sure you want to delete this enquiry?')) return
-    const target = enquiries.find(e => e.id === id)
-    const targetEnqNo = target?.enquiry_number ? String(target.enquiry_number) : ''
-    const updatedEnquiries = enquiries.filter(e =>
-      e.id !== id && !(targetEnqNo && String(e.enquiry_number || '') === targetEnqNo)
-    )
-    setEnquiries(updatedEnquiries)
-    saveStoredEnquiries(updatedEnquiries)
-    if (selectedEnquiry?.id === id) setSelectedEnquiry(null)
+    isDeletingRef.current = true
+    try {
+      const nowStr = String(Date.now())
+      try {
+        localStorage.setItem('leniva_cms_dirty_ts_v1', nowStr)
+        localStorage.setItem('leniva_cms_updated_at_v1', nowStr)
+      } catch {}
 
-    const updatedQuotes = quotes.filter(q =>
-      q.id !== id && !(target && q.email === target.email && q.name === target.customer_name && q.created_at === target.created_at)
-    )
-    if (updatedQuotes.length !== quotes.length) {
-      setQuotes(updatedQuotes)
-      saveStoredQuotes(updatedQuotes)
+      const target = enquiries.find(e => e.id === id)
+      const targetEnqNo = target?.enquiry_number ? String(target.enquiry_number) : ''
+      const updatedEnquiries = enquiries.filter(e =>
+        e.id !== id && !(targetEnqNo && String(e.enquiry_number || '') === targetEnqNo)
+      )
+      setEnquiries(updatedEnquiries)
+      saveStoredEnquiries(updatedEnquiries)
+      if (selectedEnquiry?.id === id) setSelectedEnquiry(null)
+
+      const updatedQuotes = quotes.filter(q =>
+        q.id !== id && !(target && q.email === target.email && q.name === target.customer_name && q.created_at === target.created_at)
+      )
+      if (updatedQuotes.length !== quotes.length) {
+        setQuotes(updatedQuotes)
+        saveStoredQuotes(updatedQuotes)
+      }
+
+      const updatedContacts = getStoredContacts().filter(c =>
+        c.id !== id && !(target && c.email === target.email && c.name === target.customer_name && c.created_at === target.created_at)
+      )
+      setContacts(updatedContacts)
+      saveStoredContacts(updatedContacts)
+
+      await fetch(`/api/enquiries?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' }).catch(() => null)
+      await pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
+    } finally {
+      isDeletingRef.current = false
     }
-
-    const updatedContacts = getStoredContacts().filter(c =>
-      c.id !== id && !(target && c.email === target.email && c.name === target.customer_name && c.created_at === target.created_at)
-    )
-    setContacts(updatedContacts)
-    saveStoredContacts(updatedContacts)
-
-    await fetch(`/api/enquiries?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' }).catch(() => null)
-    await pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
   }
 
   const handleUpdateEnquiryStatus = async (id: number, newStatus: StoredEnquiryRecord['status']) => {
