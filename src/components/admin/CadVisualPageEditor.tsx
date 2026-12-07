@@ -3267,8 +3267,8 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
 
           {/* Top Banner */}
           <div className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 rounded-2xl p-6 sm:p-8 text-white shadow-xl border border-slate-800">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-2 max-w-3xl">
+            <div className="flex flex-col gap-5">
+              <div className="space-y-2 max-w-4xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-mono uppercase tracking-wider font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Page-Wise Live Visual Editor</span>
@@ -3281,7 +3281,7 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center gap-3">
                 {isPrintersListContext ? (
                   <>
                     <button
