@@ -19,7 +19,7 @@ function getPgPool() {
         ? new Pool({
             connectionString: dbUrl,
             ssl: sslConfig,
-            connectionTimeoutMillis: 4000,
+            connectionTimeoutMillis: isRemoteDb || process.env.VERCEL ? 10000 : 4000,
           })
         : new Pool({
             host: process.env.PGHOST || '127.0.0.1',
@@ -28,7 +28,7 @@ function getPgPool() {
             password: process.env.PGPASSWORD || 'hhvu1A8IrRupKLdfEDhnsx9LQ',
             database: process.env.PGDATABASE || 'leniv698',
             ssl: sslConfig,
-            connectionTimeoutMillis: 4000,
+            connectionTimeoutMillis: isRemoteDb || process.env.VERCEL ? 10000 : 4000,
           })
       pgPool.on('error', () => {})
     } catch {

@@ -37,7 +37,7 @@ function getPgPool() {
       process.env.PGSSL === 'true' || (isRemoteDb && process.env.PGSSL !== 'false')
         ? { rejectUnauthorized: false }
         : false
-    const timeoutMs = isRemoteDb || process.env.VERCEL ? 4000 : 1200
+    const timeoutMs = isRemoteDb || process.env.VERCEL ? 10000 : 1200
     pgPool = dbUrl && (!process.env.PGHOST || process.env.PGHOST === '127.0.0.1')
       ? new Pool({
           connectionString: dbUrl,
@@ -115,7 +115,9 @@ export default async function handler(req, res) {
         keys,
       })
     } catch (err) {
-      pgDisabledUntil = Date.now() + 60000
+      if (!process.env.VERCEL) {
+        pgDisabledUntil = Date.now() + 5000
+      }
       // On localhost when local PostgreSQL credentials are not configured, use local server store so cross-browser sync still works
       if (!process.env.VERCEL) {
         const fallback = memoryCache || readLocalFallback() || { updatedAt: 0, keys: {} }
@@ -220,7 +222,9 @@ export default async function handler(req, res) {
         keys: mergedKeys,
       })
     } catch (err) {
-      pgDisabledUntil = Date.now() + 60000
+      if (!process.env.VERCEL) {
+        pgDisabledUntil = Date.now() + 5000
+      }
       if (!process.env.VERCEL) {
         try {
           const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {}
