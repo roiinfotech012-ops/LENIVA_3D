@@ -1,5 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { pushCmsStateToCloud } from './cloudSync'
+import filamentWhite from '../assets/filaments/filament-white.png'
+import filamentGreySilver from '../assets/filaments/filament-grey-silver.png'
+import filamentGold from '../assets/filaments/filament-gold.png'
+import filamentOrange from '../assets/filaments/filament-orange.png'
+import filamentYellow from '../assets/filaments/filament-yellow.png'
+import filamentBlue from '../assets/filaments/filament-blue.png'
+import filamentBlack from '../assets/filaments/filament-black.png'
+import filamentRed from '../assets/filaments/filament-red.png'
 
 export const CAD_VISUAL_DRAFT_KEY = 'leniva_cad_visual_drafts_v1'
 export const CAD_VISUAL_PUBLISHED_KEY = 'leniva_cad_visual_published_v1'
@@ -360,7 +368,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'cad',
     route: '/products/ares-standard',
     routeAliases: ['/product/ares-standard', '/ares-standard', '/software/ares-standard', '/products/aresstandard'],
-    heroImage: '/images/ares-standard/ares-standard-hero.jpg',
+    heroImage: '/images/software/ares-standard.jpg',
     defaultBrochureUrl: 'https://www.graebert.com/cad-software/ares-standard/',
   },
   {
@@ -459,7 +467,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'cad',
     route: '/products/enscape',
     routeAliases: ['/product/enscape', '/enscape', '/products/chaos-enscape', '/products/enscape-3d'],
-    heroImage: '/images/software/enscape.jpg',
+    heroImage: '/images/software/enscape-3d.jpg',
     defaultBrochureUrl: 'https://www.chaos.com/enscape',
   },
   {
@@ -470,7 +478,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'cad',
     route: '/products/vray',
     routeAliases: ['/product/vray', '/vray', '/products/v-ray', '/products/chaos-vray', '/products/chaos-v-ray'],
-    heroImage: '/images/software/vray.jpg',
+    heroImage: '/images/software/chaos-vray.jpg',
     defaultBrochureUrl: 'https://www.chaos.com/vray',
   },
   {
@@ -481,7 +489,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'cad',
     route: '/products/corona',
     routeAliases: ['/product/corona', '/corona', '/products/chaos-corona', '/product/chaos-corona', '/chaos-corona'],
-    heroImage: '/images/software/corona.jpg',
+    heroImage: '/images/software/chaos-corona.jpg',
     defaultBrochureUrl: 'https://www.chaos.com/corona',
   },
   {
@@ -572,7 +580,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/products/pratham-x-600',
     routeAliases: ['/product/pratham-x-600', '/pratham-x-600'],
-    heroImage: '/images/products/pratham-x-600.png',
+    heroImage: '/images/products/pratham-x.png',
     defaultBrochureUrl: '/brochures/pratham-x-600.pdf',
   },
   {
@@ -649,7 +657,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/product/pla-3d-printer-filament-white',
     routeAliases: ['/products/filaments/white-pla', '/shop/filaments/pla-white-1kg-175mm', '/3d-printer-filament/pla-white-1kg-175mm', '/products/pla-white-1kg-175mm'],
-    heroImage: '/images/filaments/white-pla.png',
+    heroImage: filamentWhite,
   },
   {
     key: 'filament_grey_silver_pla',
@@ -659,7 +667,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/product/pla-plus-3d-printer-filament-grey-silver',
     routeAliases: ['/product/plaplus-grey-silver-1kg-175mm', '/products/filaments/grey-silver-pla', '/shop/filaments/plaplus-grey-silver-1kg-175mm', '/3d-printer-filament/plaplus-grey-silver-1kg-175mm', '/products/plaplus-grey-silver-1kg-175mm'],
-    heroImage: '/images/filaments/grey-silver-pla.png',
+    heroImage: filamentGreySilver,
   },
   {
     key: 'filament_gold_pla',
@@ -669,7 +677,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/product/pla-plus-3d-printer-filament-gold',
     routeAliases: ['/product/plaplus-gold-1kg-175mm', '/products/filaments/gold-pla', '/shop/filaments/plaplus-gold-1kg-175mm', '/3d-printer-filament/plaplus-gold-1kg-175mm', '/products/plaplus-gold-1kg-175mm'],
-    heroImage: '/images/filaments/gold-pla.png',
+    heroImage: filamentGold,
   },
   {
     key: 'filament_orange_pla',
@@ -679,7 +687,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/shop/filaments/plaplus-orange-1kg-175mm',
     routeAliases: ['/3d-printer-filament/plaplus-orange-1kg-175mm', '/products/plaplus-orange-1kg-175mm'],
-    heroImage: '/images/filaments/white-pla.png',
+    heroImage: filamentOrange,
   },
   {
     key: 'filament_yellow_pla',
@@ -689,7 +697,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/shop/filaments/plaplus-yellow-1kg-175mm',
     routeAliases: ['/3d-printer-filament/plaplus-yellow-1kg-175mm', '/products/plaplus-yellow-1kg-175mm'],
-    heroImage: '/images/filaments/white-pla.png',
+    heroImage: filamentYellow,
   },
   {
     key: 'filament_blue_pla',
@@ -699,7 +707,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/shop/filaments/plaplus-blue-1kg-175mm',
     routeAliases: ['/3d-printer-filament/plaplus-blue-1kg-175mm', '/products/plaplus-blue-1kg-175mm'],
-    heroImage: '/images/filaments/white-pla.png',
+    heroImage: filamentBlue,
   },
   {
     key: 'filament_black_pla',
@@ -709,7 +717,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/shop/filaments/plaplus-black-1kg-175mm',
     routeAliases: ['/3d-printer-filament/plaplus-black-1kg-175mm', '/products/plaplus-black-1kg-175mm'],
-    heroImage: '/images/filaments/white-pla.png',
+    heroImage: filamentBlack,
   },
   {
     key: 'filament_red_pla',
@@ -719,7 +727,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/shop/filaments/plaplus-red-1kg-175mm',
     routeAliases: ['/3d-printer-filament/plaplus-red-1kg-175mm', '/products/plaplus-red-1kg-175mm'],
-    heroImage: '/images/filaments/white-pla.png',
+    heroImage: filamentRed,
   },
   {
     key: 'filaments_category',
@@ -729,7 +737,7 @@ export const VISUAL_PAGE_CATALOG: VisualPageCatalogItem[] = [
     editorGroup: 'printers',
     route: '/products/filaments',
     routeAliases: ['/shop/filaments', '/3d-printer-filament'],
-    heroImage: '/images/filaments/white-pla.png',
+    heroImage: '/images/filaments/filament-spool-white.jpg',
   },
 
   // =========================================================================
