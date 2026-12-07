@@ -569,6 +569,7 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
           const itemKey = `${isCad ? 'cad_' : isScanner ? 'scanner_' : 'printer_'}${slug}`
           if (isKeyDeleted(itemKey, group) || isKeyDeleted(slug, group)) continue
           seenSlugs.add(slug)
+          const rawHeroImg = p.hero_image === '/images/ares-standard/ares-standard-hero.jpg' ? '/images/software/ares-standard.jpg' : p.hero_image
           extraCatalogItems.push({
             key: itemKey,
             label: p.name,
@@ -576,7 +577,7 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
             category: p.category || (isCad ? '2D DWG CAD Software' : isScanner ? '3D Scanners' : 'FDM 3D Printers'),
             editorGroup: group,
             route: `/products/${slug}`,
-            heroImage: p.hero_image || (isCad ? '/images/software/ares-standard.jpg' : isScanner ? '/images/products/devok-mt.jpg' : '/images/products/pratham-mini.png'),
+            heroImage: rawHeroImg || (isCad ? '/images/software/ares-standard.jpg' : isScanner ? '/images/products/devok-mt.jpg' : '/images/products/pratham-mini.png'),
             defaultBrochureUrl: p.brochure_url || `/products/${slug}`,
           })
         }
@@ -694,7 +695,7 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
       route,
       color: 'indigo',
       isCustom: true,
-      heroImage: '/images/ares-standard/ares-standard-hero.jpg',
+      heroImage: '/images/software/ares-standard.jpg',
       defaultBrochureUrl: route,
     }
 

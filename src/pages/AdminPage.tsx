@@ -787,7 +787,7 @@ export default function AdminPage() {
           hero_subtitle: `Genuine ${newCadForm.name} software licenses and onboarding by Leniva.`,
           short_description: `Explore ${newCadForm.name} by ${newCadForm.brand}. Genuine software licenses, expert integration, and local onboarding from Leniva CAD Solutions.`,
           description: `Full suite CAD software: ${newCadForm.name}. Format and features engineered for industry precision.`,
-          hero_image: templateData.heroImage || '/images/ares-standard/ares-standard-hero.jpg',
+          hero_image: templateData.heroImage || '/images/software/ares-standard.jpg',
           price: 0,
           in_stock: true,
           is_featured: false,
