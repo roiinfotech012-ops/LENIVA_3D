@@ -1980,6 +1980,38 @@ export default function AdminPage() {
   const uniqueEnquiryProducts = Array.from(new Set(enquiries.map(e => e.product_service_name).filter(Boolean)))
   const uniqueEnquirySources = Array.from(new Set(enquiries.map(e => e.source_page).filter(Boolean)))
 
+  const getEnquiryYmd = (e: any): string => {
+    const parseDateStr = (raw?: string, fallbackYear?: number): string => {
+      if (!raw) return ''
+      const trimmed = String(raw).trim()
+      if (/^\d{4}-\d{2}-\d{2}/.test(trimmed) && !trimmed.includes('T')) {
+        return trimmed.slice(0, 10)
+      }
+      const dmyMatch = trimmed.match(/^(\d{1,2})\s+([A-Za-z]{3,})(?:\s+(\d{4}))?$/)
+      if (dmyMatch) {
+        const months: Record<string, string> = {
+          jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
+          jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12',
+        }
+        const mKey = dmyMatch[2].slice(0, 3).toLowerCase()
+        if (months[mKey]) {
+          const yr = dmyMatch[3] || String(fallbackYear || new Date().getFullYear())
+          return `${yr}-${months[mKey]}-${dmyMatch[1].padStart(2, '0')}`
+        }
+      }
+      const dt = new Date(trimmed)
+      if (!Number.isNaN(dt.getTime())) {
+        const y = dt.getFullYear()
+        const m = String(dt.getMonth() + 1).padStart(2, '0')
+        const d = String(dt.getDate()).padStart(2, '0')
+        return `${y}-${m}-${d}`
+      }
+      return ''
+    }
+    const createdYear = e.created_at ? new Date(e.created_at).getFullYear() : new Date().getFullYear()
+    return (e.submitted_date ? parseDateStr(e.submitted_date, Number.isNaN(createdYear) ? new Date().getFullYear() : createdYear) : '') || parseDateStr(e.created_at)
+  }
+
   const filteredEnquiries = enquiries.filter(e => {
     if (enquiryStatusFilter !== 'all' && e.status !== enquiryStatusFilter) return false
     if (enquiryTypeFilter !== 'all' && getEnquiryType(e as any) !== enquiryTypeFilter) return false
@@ -1987,23 +2019,7 @@ export default function AdminPage() {
     if (enquirySourceFilter !== 'all' && e.source_page !== enquirySourceFilter) return false
     if (enquiryEmailFilter !== 'all' && e.email_notification_status !== enquiryEmailFilter) return false
     if (enquiryDateFilter) {
-      const toLocalYmd = (raw?: string): string => {
-        if (!raw) return ''
-        const trimmed = String(raw).trim()
-        if (/^\d{4}-\d{2}-\d{2}/.test(trimmed) && !trimmed.includes('T')) {
-          return trimmed.slice(0, 10)
-        }
-        const dt = new Date(trimmed)
-        if (!Number.isNaN(dt.getTime())) {
-          const y = dt.getFullYear()
-          const m = String(dt.getMonth() + 1).padStart(2, '0')
-          const d = String(dt.getDate()).padStart(2, '0')
-          return `${y}-${m}-${d}`
-        }
-        return trimmed.slice(0, 10)
-      }
-      const enquiryDate = e.submitted_date ? toLocalYmd(e.submitted_date) : toLocalYmd(e.created_at)
-      if (enquiryDate !== enquiryDateFilter) return false
+      if (getEnquiryYmd(e) !== enquiryDateFilter) return false
     }
     if (enquirySearchInput.trim()) {
       const q = enquirySearchInput.toLowerCase()
