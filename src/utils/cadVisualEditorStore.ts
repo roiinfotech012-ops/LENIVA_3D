@@ -2372,6 +2372,64 @@ export function applyCadVisualOverridesToRoot(root: HTMLElement, payload: CadVis
       }
     }
   }
+
+  // 5. Propagate image overrides by originalSrc across matching gallery previews, thumbnails, and lightboxes
+  const srcMap = buildSrcOverrideMap(payload, root)
+  applySrcOverrideMapToRoot(root, srcMap)
+}
+
+function toRelativeSrcKey(raw: string): string {
+  const trimmed = String(raw || '').trim()
+  if (!trimmed) return ''
+  if (typeof window !== 'undefined' && trimmed.startsWith(window.location.origin)) {
+    return trimmed.slice(window.location.origin.length) || '/'
+  }
+  return trimmed
+}
+
+function buildSrcOverrideMap(payload: CadVisualPagePayload, root?: HTMLElement | null): Map<string, string> {
+  const srcMap = new Map<string, string>()
+  const overrides = payload.elementOverrides || {}
+  for (const [elKey, ov] of Object.entries(overrides)) {
+    if (!ov || !ov.src) continue
+    const normSrc = normalizeAssetUrl(ov.src, 'image')
+    if (!normSrc) continue
+    if (ov.originalSrc) {
+      const origKey = toRelativeSrcKey(ov.originalSrc)
+      if (origKey && origKey !== toRelativeSrcKey(normSrc)) {
+        srcMap.set(origKey, normSrc)
+      }
+    }
+    if (root) {
+      const target = findElementByCadKey(root, elKey)
+      if (target instanceof HTMLImageElement) {
+        const origAttr = target.getAttribute('data-original-src') || target.getAttribute('src') || ''
+        const origKey = toRelativeSrcKey(origAttr)
+        if (origKey && origKey !== toRelativeSrcKey(normSrc)) {
+          srcMap.set(origKey, normSrc)
+        }
+      }
+    }
+  }
+  return srcMap
+}
+
+function applySrcOverrideMapToRoot(root: HTMLElement, srcMap: Map<string, string>) {
+  if (!srcMap || srcMap.size === 0) return
+  root.querySelectorAll<HTMLImageElement>('img').forEach(img => {
+    const curAttr = img.getAttribute('src') || ''
+    if (!curAttr) return
+    const curKey = toRelativeSrcKey(curAttr)
+    const mapped = srcMap.get(curKey)
+    if (mapped && curAttr !== mapped) {
+      img.setAttribute('data-original-src', curAttr)
+      img.setAttribute('src', mapped)
+      const siblingLens = img.parentElement?.querySelector<HTMLElement>('[data-cad-zoom-lens]')
+      if (siblingLens) {
+        siblingLens.style.backgroundImage = `url("${mapped}")`
+      }
+    }
+  })
 }
 
 /**
@@ -2396,6 +2454,7 @@ export function useApplyGlobalCadVisualOverrides(productKey: string) {
 
   useEffect(() => {
     if (typeof document === 'undefined' || !payload) return
+    let observer: MutationObserver | null = null
     const timer = setTimeout(() => {
       const root =
         document.querySelector<HTMLElement>('[data-cad-editor-canvas]') ||
@@ -2403,9 +2462,25 @@ export function useApplyGlobalCadVisualOverrides(productKey: string) {
         document.body
       if (root) {
         applyCadVisualOverridesToRoot(root, payload)
+        const srcMap = buildSrcOverrideMap(payload, root)
+        if (srcMap.size > 0) {
+          applySrcOverrideMapToRoot(document.body, srcMap)
+          observer = new MutationObserver(() => {
+            applySrcOverrideMapToRoot(document.body, srcMap)
+          })
+          observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['src'],
+          })
+        }
       }
     }, 30)
-    return () => clearTimeout(timer)
+    return () => {
+      clearTimeout(timer)
+      if (observer) observer.disconnect()
+    }
   }, [productKey, payload])
 }
 
