@@ -1353,9 +1353,19 @@ export default function AdminPage() {
       saveStoredQuotes(updatedQuotes)
       if (selectedQuote?.id === id) setSelectedQuote(null)
 
-      const updatedEnquiries = enquiries.filter(e =>
-        e.id !== id && !(target && e.email === target.email && e.customer_name === target.name && e.created_at === target.created_at)
-      )
+      const targetLenNo = `LEN${String(id).slice(-4)}`
+      const targetTs = target?.created_at ? new Date(target.created_at).getTime() : 0
+      const updatedEnquiries = enquiries.filter(e => {
+        if (e.id === id) return false
+        if (e.enquiry_number && String(e.enquiry_number) === targetLenNo && target && e.email === target.email) return false
+        if (target && e.email === target.email && e.customer_name === target.name) {
+          const eTs = e.created_at ? new Date(e.created_at).getTime() : 0
+          if (e.created_at === target.created_at || (targetTs > 0 && eTs > 0 && Math.abs(eTs - targetTs) < 180000)) {
+            return false
+          }
+        }
+        return true
+      })
       if (updatedEnquiries.length !== enquiries.length) {
         setEnquiries(updatedEnquiries)
         saveStoredEnquiries(updatedEnquiries)
@@ -2080,7 +2090,7 @@ export default function AdminPage() {
 
   const brochureEnquiries = enquiries.filter(e => getEnquiryType(e as any) === 'brochure')
 
-  const handleDeleteEnquiry = async (id: number) => {
+  const handleDeleteEnquiry = async (idOrRecord: number | StoredEnquiryRecord) => {
     if (!confirm('Are you sure you want to delete this enquiry?')) return
     isDeletingRef.current = true
     try {
@@ -2090,30 +2100,54 @@ export default function AdminPage() {
         localStorage.setItem('leniva_cms_updated_at_v1', nowStr)
       } catch {}
 
-      const target = enquiries.find(e => e.id === id)
+      const target = typeof idOrRecord === 'object' ? idOrRecord : enquiries.find(e => e.id === idOrRecord)
+      const id = typeof idOrRecord === 'object' ? idOrRecord.id : idOrRecord
       const targetEnqNo = target?.enquiry_number ? String(target.enquiry_number) : ''
-      const updatedEnquiries = enquiries.filter(e =>
-        e.id !== id && !(targetEnqNo && String(e.enquiry_number || '') === targetEnqNo)
-      )
+      const updatedEnquiries = enquiries.filter(e => {
+        if (targetEnqNo && String(e.enquiry_number || '') === targetEnqNo) return false
+        if (!targetEnqNo && e.id === id) return false
+        if (target && e === target) return false
+        return true
+      })
       setEnquiries(updatedEnquiries)
       saveStoredEnquiries(updatedEnquiries)
-      if (selectedEnquiry?.id === id) setSelectedEnquiry(null)
+      if (selectedEnquiry && ((targetEnqNo && selectedEnquiry.enquiry_number === targetEnqNo) || selectedEnquiry.id === id)) {
+        setSelectedEnquiry(null)
+      }
 
-      const updatedQuotes = quotes.filter(q =>
-        q.id !== id && !(target && q.email === target.email && q.name === target.customer_name && q.created_at === target.created_at)
-      )
+      const targetTs = target?.created_at ? new Date(target.created_at).getTime() : 0
+      const updatedQuotes = quotes.filter(q => {
+        if (q.id === id) return false
+        if (targetEnqNo && `LEN${String(q.id).slice(-4)}` === targetEnqNo && target && q.email === target.email) return false
+        if (target && q.email === target.email && q.name === target.customer_name) {
+          const qTs = q.created_at ? new Date(q.created_at).getTime() : 0
+          if (q.created_at === target.created_at || (targetTs > 0 && qTs > 0 && Math.abs(qTs - targetTs) < 180000)) {
+            return false
+          }
+        }
+        return true
+      })
       if (updatedQuotes.length !== quotes.length) {
         setQuotes(updatedQuotes)
         saveStoredQuotes(updatedQuotes)
       }
 
-      const updatedContacts = getStoredContacts().filter(c =>
-        c.id !== id && !(target && c.email === target.email && c.name === target.customer_name && c.created_at === target.created_at)
-      )
+      const updatedContacts = getStoredContacts().filter(c => {
+        if (c.id === id) return false
+        if (targetEnqNo && `LEN${String(c.id).slice(-4)}` === targetEnqNo && target && c.email === target.email) return false
+        if (target && c.email === target.email && c.name === target.customer_name) {
+          const cTs = c.created_at ? new Date(c.created_at).getTime() : 0
+          if (c.created_at === target.created_at || (targetTs > 0 && cTs > 0 && Math.abs(cTs - targetTs) < 180000)) {
+            return false
+          }
+        }
+        return true
+      })
       setContacts(updatedContacts)
       saveStoredContacts(updatedContacts)
 
-      await fetch(`/api/enquiries?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' }).catch(() => null)
+      const deleteKey = targetEnqNo || String(id)
+      await fetch(`/api/enquiries?id=${encodeURIComponent(deleteKey)}`, { method: 'DELETE' }).catch(() => null)
       await pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
     } finally {
       isDeletingRef.current = false
@@ -3360,7 +3394,7 @@ export default function AdminPage() {
                               </td>
 
                               {/* Action */}
-                              <td className="py-3 px-3.5 text-right whitespace-nowrap" onClick={ev => ev.stopPropagation()}>
+                              <td className="py-3 px-3.5 text-right whitespace-nowrap space-x-1.5" onClick={ev => ev.stopPropagation()}>
                                 <button
                                   onClick={() => {
                                     setSelectedEnquiry(e)
@@ -3371,6 +3405,13 @@ export default function AdminPage() {
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                   <span>View Full Page</span>
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteEnquiry(e)}
+                                  className="p-1.5 text-red-500 hover:bg-red-50 rounded-md transition-colors cursor-pointer inline-flex items-center"
+                                  title="Delete enquiry"
+                                >
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               </td>
                             </tr>
