@@ -809,13 +809,26 @@ export default async function handler(req, res) {
       let enquiries = []
       try { enquiries = JSON.parse(enquiriesRaw) } catch { enquiries = [] }
 
+      const deletedItems = enquiries.filter(e => String(e.id) === String(enquiryId) || String(e.enquiry_number || '') === String(enquiryId))
       const filteredEnquiries = enquiries.filter(e => String(e.id) !== String(enquiryId) && String(e.enquiry_number || '') !== String(enquiryId))
       gist.keys.leniva_admin_enquiries = JSON.stringify(filteredEnquiries)
 
       const quotesRaw = gist.keys?.leniva_admin_quotes || '[]'
       try {
         const quotes = JSON.parse(quotesRaw)
-        gist.keys.leniva_admin_quotes = JSON.stringify(quotes.filter(q => String(q.id) !== String(enquiryId)))
+        gist.keys.leniva_admin_quotes = JSON.stringify(quotes.filter(q =>
+          String(q.id) !== String(enquiryId) &&
+          !deletedItems.some(d => d.email && q.email === d.email && q.name === d.customer_name && q.created_at === d.created_at)
+        ))
+      } catch {}
+
+      const contactsRaw = gist.keys?.leniva_admin_contacts || '[]'
+      try {
+        const contacts = JSON.parse(contactsRaw)
+        gist.keys.leniva_admin_contacts = JSON.stringify(contacts.filter(c =>
+          String(c.id) !== String(enquiryId) &&
+          !deletedItems.some(d => d.email && c.email === d.email && c.name === d.customer_name && c.created_at === d.created_at)
+        ))
       } catch {}
 
       gist.updatedAt = Date.now()
@@ -824,10 +837,13 @@ export default async function handler(req, res) {
       try {
         const pool = getPgPool()
         if (pool) {
+          const numId = isNaN(Number(enquiryId)) ? 0 : Number(enquiryId)
           await pool.query('DELETE FROM enquiries WHERE id = $1 OR enquiry_number = $2;', [
-            isNaN(Number(enquiryId)) ? 0 : Number(enquiryId),
+            numId,
             String(enquiryId)
           ]).catch(() => null)
+          await pool.query('DELETE FROM quote_requests WHERE id = $1;', [numId]).catch(() => null)
+          await pool.query('DELETE FROM contact_messages WHERE id = $1;', [numId]).catch(() => null)
         }
       } catch {}
 

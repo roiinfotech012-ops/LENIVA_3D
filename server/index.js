@@ -972,6 +972,13 @@ app.put('/api/enquiries/:id', async (req, res) => {
   }
 })
 
+// DELETE enquiry (delegates to unified cloud/PostgreSQL handler)
+app.delete('/api/enquiries', (req, res) => enquiriesHandler(req, res))
+app.delete('/api/enquiries/:id', (req, res) => {
+  req.query = { ...(req.query || {}), id: req.params.id }
+  return enquiriesHandler(req, res)
+})
+
 // POST test SMTP connection and send test message to viju@leniva3d.com
 
 // POST save SMTP password

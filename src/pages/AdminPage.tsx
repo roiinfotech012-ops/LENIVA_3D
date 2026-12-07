@@ -1336,12 +1336,31 @@ export default function AdminPage() {
 
   const handleDeleteQuote = async (id: number) => {
     if (!confirm('Are you sure you want to delete this quote inquiry?')) return
-    const updated = quotes.filter(q => q.id !== id)
-    setQuotes(updated)
-    saveStoredQuotes(updated)
+    const target = quotes.find(q => q.id === id)
+    const updatedQuotes = quotes.filter(q => q.id !== id)
+    setQuotes(updatedQuotes)
+    saveStoredQuotes(updatedQuotes)
     if (selectedQuote?.id === id) setSelectedQuote(null)
-    fetch(`/api/quotes/${id}`, { method: 'DELETE' }).catch(() => null)
-    pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
+
+    const updatedEnquiries = enquiries.filter(e =>
+      e.id !== id && !(target && e.email === target.email && e.customer_name === target.name && e.created_at === target.created_at)
+    )
+    if (updatedEnquiries.length !== enquiries.length) {
+      setEnquiries(updatedEnquiries)
+      saveStoredEnquiries(updatedEnquiries)
+    }
+
+    const updatedContacts = getStoredContacts().filter(c =>
+      c.id !== id && !(target && c.email === target.email && c.name === target.name && c.created_at === target.created_at)
+    )
+    setContacts(updatedContacts)
+    saveStoredContacts(updatedContacts)
+
+    await Promise.all([
+      fetch(`/api/quotes/${id}`, { method: 'DELETE' }).catch(() => null),
+      fetch(`/api/enquiries?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' }).catch(() => null),
+    ])
+    await pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
   }
 
   // Product operations
@@ -2049,12 +2068,31 @@ export default function AdminPage() {
 
   const handleDeleteEnquiry = async (id: number) => {
     if (!confirm('Are you sure you want to delete this enquiry?')) return
-    const updated = enquiries.filter(e => e.id !== id)
-    setEnquiries(updated)
-    saveStoredEnquiries(updated)
+    const target = enquiries.find(e => e.id === id)
+    const targetEnqNo = target?.enquiry_number ? String(target.enquiry_number) : ''
+    const updatedEnquiries = enquiries.filter(e =>
+      e.id !== id && !(targetEnqNo && String(e.enquiry_number || '') === targetEnqNo)
+    )
+    setEnquiries(updatedEnquiries)
+    saveStoredEnquiries(updatedEnquiries)
     if (selectedEnquiry?.id === id) setSelectedEnquiry(null)
-    fetch(`/api/enquiries?id=${id}`, { method: 'DELETE' }).catch(() => null)
-    pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
+
+    const updatedQuotes = quotes.filter(q =>
+      q.id !== id && !(target && q.email === target.email && q.name === target.customer_name && q.created_at === target.created_at)
+    )
+    if (updatedQuotes.length !== quotes.length) {
+      setQuotes(updatedQuotes)
+      saveStoredQuotes(updatedQuotes)
+    }
+
+    const updatedContacts = getStoredContacts().filter(c =>
+      c.id !== id && !(target && c.email === target.email && c.name === target.customer_name && c.created_at === target.created_at)
+    )
+    setContacts(updatedContacts)
+    saveStoredContacts(updatedContacts)
+
+    await fetch(`/api/enquiries?id=${encodeURIComponent(String(id))}`, { method: 'DELETE' }).catch(() => null)
+    await pushCmsStateToCloud({ isEnquirySubmission: false }).catch(() => false)
   }
 
   const handleUpdateEnquiryStatus = async (id: number, newStatus: StoredEnquiryRecord['status']) => {
