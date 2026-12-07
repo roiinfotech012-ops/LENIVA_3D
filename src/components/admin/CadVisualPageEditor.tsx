@@ -302,7 +302,12 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
   const [categoryFilter, setCategoryFilter] = useState<VisualEditorCategory>(
     savedEditorState?.categoryFilter || initialCategory
   )
+  const [subCategoryFilter, setSubCategoryFilter] = useState<string>('all')
   const [activeProductKey, setActiveProductKey] = useState<string>(resolvedStartKey)
+
+  useEffect(() => {
+    setSubCategoryFilter('all')
+  }, [categoryFilter])
 
   useEffect(() => {
     try {
@@ -2094,6 +2099,74 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
     })
   }, [categoryProducts, searchQuery, refreshTick])
 
+  const getDropdownCategoryMeta = (prod: VisualPageCatalogItem) => {
+    const key = prod.key.toLowerCase()
+    const brand = (prod.brand || '').toLowerCase()
+    const cat = (prod.category || '').toLowerCase()
+    const route = (prod.route || '').toLowerCase()
+
+    if (prod.editorGroup === 'cad') {
+      if (key === 'cad_category' || route === '/products/cad-software') {
+        return { id: 'cad-hub', label: 'CAD Software Category Hub', order: 5, badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' }
+      }
+      if (brand.includes('trimble') || brand.includes('sketchup') || key.includes('sketchup')) {
+        return { id: 'sketchup', label: 'SketchUp – Trimble', order: 2, badgeClass: 'bg-sky-50 text-sky-700 border-sky-200' }
+      }
+      if (brand.includes('chaos') || key.includes('chaos') || key.includes('enscape') || key.includes('vray') || key.includes('corona')) {
+        return { id: 'chaos', label: 'Chaos', order: 3, badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' }
+      }
+      if (brand.includes('graebert') || key.includes('ares')) {
+        return { id: 'ares', label: 'ARES – Graebert', order: 1, badgeClass: 'bg-blue-50 text-blue-700 border-blue-200' }
+      }
+      return { id: 'other-cad', label: 'Other CAD Software', order: 4, badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+    }
+
+    if (prod.editorGroup === 'scanners') {
+      return { id: 'scanners', label: '3D Scanners', order: 10, badgeClass: 'bg-purple-50 text-purple-700 border-purple-200' }
+    }
+
+    // 3D Printers & Filaments grouped like the website 3D Printers dropdown
+    if (key.includes('filament') || cat.includes('filament') || route.includes('filament')) {
+      return { id: 'filaments', label: '3D Printer Filaments', order: 9, badgeClass: 'bg-rose-50 text-rose-700 border-rose-200' }
+    }
+    if (cat.includes('dlp') || key.includes('eka_ht') || key.includes('eka_xl') || key.includes('eka_xle')) {
+      return { id: 'dlp', label: 'DLP 3D Printers', order: 7, badgeClass: 'bg-violet-50 text-violet-700 border-violet-200' }
+    }
+    if (cat.includes('lcd') || key.includes('eka_gt') || key.includes('eka_f1')) {
+      return { id: 'lcd', label: 'Industrial LCD', order: 8, badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200' }
+    }
+    return { id: 'fdm', label: 'FDM 3D Printers', order: 6, badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+  }
+
+  const subCategoryOptions = useMemo(() => {
+    const map = new Map<string, { id: string; label: string; order: number; count: number }>()
+    for (const prod of filteredProducts) {
+      const meta = getDropdownCategoryMeta(prod)
+      const existing = map.get(meta.id)
+      if (existing) {
+        existing.count += 1
+      } else {
+        map.set(meta.id, { id: meta.id, label: meta.label, order: meta.order, count: 1 })
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.order - b.order)
+  }, [filteredProducts])
+
+  const groupedCatalogSections = useMemo(() => {
+    const map = new Map<string, { id: string; label: string; order: number; badgeClass: string; items: VisualPageCatalogItem[] }>()
+    for (const prod of filteredProducts) {
+      const meta = getDropdownCategoryMeta(prod)
+      if (subCategoryFilter !== 'all' && meta.id !== subCategoryFilter) continue
+      const existing = map.get(meta.id)
+      if (existing) {
+        existing.items.push(prod)
+      } else {
+        map.set(meta.id, { ...meta, items: [prod] })
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.order - b.order)
+  }, [filteredProducts, subCategoryFilter])
+
   const categoryCounts = useMemo(() => {
     return {
       all: fullVisualCatalog.length,
@@ -3360,9 +3433,54 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
             </div>
           </div>
 
-          {/* All Pages Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredProducts.map(prod => {
+          {/* Sub-Category Pills (matching Website Dropdown Categories) */}
+          {subCategoryOptions.length > 1 && (
+            <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                Dropdown Category:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSubCategoryFilter('all')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  subCategoryFilter === 'all'
+                    ? 'bg-slate-900 text-white shadow-xs'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
+              >
+                All Categories ({filteredProducts.length})
+              </button>
+              {subCategoryOptions.map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSubCategoryFilter(opt.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    subCategoryFilter === opt.id
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {opt.label} ({opt.count})
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Categorized Pages Grid (matching Website Dropdown Categories) */}
+          <div className="space-y-6">
+            {groupedCatalogSections.map(section => (
+              <div key={section.id} className="space-y-3">
+                <div className="flex items-center justify-between px-1">
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="text-sm font-extrabold text-slate-900 tracking-tight">{section.label}</h3>
+                    <span className={`text-[11px] font-mono px-2 py-0.5 rounded-full border font-bold ${section.badgeClass}`}>
+                      {section.items.length} {section.items.length === 1 ? 'page' : 'pages'}
+                    </span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {section.items.map(prod => {
               const info = getWorkingVisualPayload(prod.key)
               const groupBadgeColor =
                 prod.editorGroup === 'printers'
@@ -3495,6 +3613,9 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
                 </div>
               )
             })}
+                </div>
+              </div>
+            ))}
           </div>
 
           {/* 20-Section Coverage Audit Modal */}
