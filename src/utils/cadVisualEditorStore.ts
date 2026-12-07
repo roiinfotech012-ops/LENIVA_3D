@@ -2519,6 +2519,10 @@ export const GlobalVisualPageOverridesApplier: React.FC<{ pathname: string }> = 
       const mainEl = document.querySelector<HTMLElement>('main')
       if (mainEl) {
         applyCadVisualOverridesToRoot(mainEl, activePayload)
+        const srcMap = buildSrcOverrideMap(activePayload, mainEl)
+        if (srcMap.size > 0) {
+          applySrcOverrideMapToRoot(document.body, srcMap)
+        }
       }
     }
 
@@ -2532,11 +2536,27 @@ export const GlobalVisualPageOverridesApplier: React.FC<{ pathname: string }> = 
     let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
     if (mainEl && typeof MutationObserver !== 'undefined') {
-      observer = new MutationObserver(() => {
+      observer = new MutationObserver((mutations) => {
+        const hasSrcAttrChange = mutations.some(m => m.type === 'attributes' && m.attributeName === 'src')
+        if (hasSrcAttrChange) {
+          const activePayload = getPublishedVisualPayload(resolvedKey) || getDraftVisualPayload(resolvedKey)
+          if (activePayload) {
+            const srcMap = buildSrcOverrideMap(activePayload, mainEl)
+            if (srcMap.size > 0) {
+              applySrcOverrideMapToRoot(document.body, srcMap)
+            }
+          }
+          return
+        }
         if (debounceTimer) clearTimeout(debounceTimer)
         debounceTimer = setTimeout(applyNow, 80)
       })
-      observer.observe(mainEl, { childList: true, subtree: true })
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['src'],
+      })
     }
 
     return () => {
