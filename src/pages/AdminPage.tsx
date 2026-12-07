@@ -3130,7 +3130,10 @@ export default function AdminPage() {
                         <th className="py-3 px-3.5 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody
+                      key={`${enquiryDateFilter}|${enquiryStatusFilter}|${enquiryTypeFilter}|${enquiryProductFilter}|${enquirySourceFilter}|${enquiryEmailFilter}`}
+                      className="divide-y divide-slate-100"
+                    >
                       {filteredEnquiries.length === 0 ? (
                         <tr>
                           <td colSpan={9} className="py-12 text-center text-slate-400">
@@ -3138,7 +3141,7 @@ export default function AdminPage() {
                           </td>
                         </tr>
                       ) : (
-                        filteredEnquiries.map(e => {
+                        filteredEnquiries.map((e, idx) => {
                           const statusColor =
                             e.status === 'New'
                               ? 'bg-blue-50 text-blue-700 border-blue-200'
@@ -3152,7 +3155,7 @@ export default function AdminPage() {
 
                           return (
                             <tr
-                              key={e.id}
+                              key={`${e.enquiry_number || e.id}-${idx}`}
                               onClick={() => {
                                 setSelectedEnquiry(e)
                                 setEnquiryAdminNotes(e.admin_notes || '')
@@ -4009,11 +4012,11 @@ export default function AdminPage() {
                         </td>
                       </tr>
                     ) : (
-                      paginatedQuotes.map(q => {
+                      paginatedQuotes.map((q, idx) => {
                         const type = getEnquiryType(q)
                         const isCompact = quoteDensity === 'compact'
                         return (
-                          <tr key={q.id} className="hover:bg-blue-50/40 transition-colors">
+                          <tr key={`${q.id}-${idx}`} className="hover:bg-blue-50/40 transition-colors">
                             <td className={`${isCompact ? 'py-1.5 px-3' : 'py-3 px-3'} font-mono font-bold text-slate-400 text-xs`}>#{q.id}</td>
                             <td className={`${isCompact ? 'py-1.5 px-3' : 'py-3 px-3'} text-slate-600 font-mono text-[11px] whitespace-nowrap`}>
                               <div className="font-bold text-slate-800 leading-tight">
