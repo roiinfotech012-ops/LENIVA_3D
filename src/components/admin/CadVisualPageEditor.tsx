@@ -556,6 +556,12 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
     for (const item of [...baseItems, ...customCadItems, ...customPrinterItems, ...customScannerItems]) {
       const slug = (item.route || '').split('/').filter(Boolean).pop()?.toLowerCase()
       if (slug) seenSlugs.add(slug)
+      if (Array.isArray(item.routeAliases)) {
+        for (const alias of item.routeAliases) {
+          const aliasSlug = String(alias || '').split('/').filter(Boolean).pop()?.toLowerCase()
+          if (aliasSlug) seenSlugs.add(aliasSlug)
+        }
+      }
       seenSlugs.add(item.key.toLowerCase())
       seenSlugs.add(item.key.replace(/^(printer_|cad_|scanner_|filament_)/, '').replace(/_/g, '-').toLowerCase())
     }
@@ -566,7 +572,8 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
         for (const p of storedCat) {
           if (!p || !p.name) continue
           const slug = String(p.slug || p.id || '').toLowerCase()
-          if (!slug || seenSlugs.has(slug)) continue
+          const idSlug = String(p.id || '').toLowerCase()
+          if (!slug || seenSlugs.has(slug) || (idSlug && seenSlugs.has(idSlug))) continue
           const catStr = `${p.category || ''} ${p.category_slug || ''} ${p.technology || ''}`.toLowerCase()
           const isCad = catStr.includes('cad') || catStr.includes('software')
           const isScanner = catStr.includes('scanner')
