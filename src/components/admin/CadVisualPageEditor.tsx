@@ -517,7 +517,7 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
         category: p.category || '2D DWG CAD Software',
         editorGroup: 'cad',
         route: p.route || `/products/${p.key.replace(/^cad_/, '')}`,
-        heroImage: p.heroImage || '/images/software/ares-standard.jpg',
+        heroImage: (p.heroImage && p.heroImage !== '/images/ares-standard/ares-standard-hero.jpg') ? p.heroImage : '/images/software/ares-standard.jpg',
         defaultBrochureUrl: p.route || `/products/${p.key.replace(/^cad_/, '')}`,
       }))
     const customPrinterItems: VisualPageCatalogItem[] = customPrinterProducts
