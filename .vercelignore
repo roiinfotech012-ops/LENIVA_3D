@@ -1,0 +1,10 @@
+.git
+node_modules
+dist
+dist-ssr
+*.zip
+docs
+scripts
+scratch
+*.tsbuildinfo
+*.log
