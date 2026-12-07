@@ -34,7 +34,7 @@ import {
 } from 'lucide-react'
 import { initialWhitePlaData, WhitePlaProductData } from '../data/whitePlaProductData'
 import { useApp } from '../context/AppContext'
-import { getLiveVisualHeroImage, getLiveVisualGalleryImage } from '../utils/cadVisualEditorStore'
+import { getLiveVisualHeroImage, getLiveVisualGalleryImage, isLiveVisualGalleryImageHidden } from '../utils/cadVisualEditorStore'
 import { getStoredProductsCatalog } from '../utils/productCatalog'
 
 function resolveWhitePlaHeroImage(fallback: string): string {
@@ -194,14 +194,18 @@ export const WhitePlaDetailPage: React.FC<{ customData?: Partial<WhitePlaProduct
     }
   }
 
-  const displayImages = product.images.map((img, idx) => ({
-    ...img,
-    src: getLiveVisualGalleryImage(
-      'filament_white_pla',
-      idx,
-      idx === 0 && liveHeroImg ? liveHeroImg : img.src
-    ),
-  }))
+  const filteredImages = product.images
+    .map((img, idx) => ({
+      ...img,
+      hidden: isLiveVisualGalleryImageHidden('filament_white_pla', idx),
+      src: getLiveVisualGalleryImage(
+        'filament_white_pla',
+        idx,
+        idx === 0 && liveHeroImg ? liveHeroImg : img.src
+      ),
+    }))
+    .filter(img => !img.hidden)
+  const displayImages = filteredImages.length > 0 ? filteredImages : [product.images[0]]
   const activeImage = displayImages[selectedImageIndex] || displayImages[0]
 
   return (
@@ -1007,7 +1011,7 @@ export const WhitePlaDetailPage: React.FC<{ customData?: Partial<WhitePlaProduct
 
             {/* Thumbnail selector inside lightbox */}
             <div className="flex items-center justify-center space-x-2 pt-2">
-              {product.images.map((img, i) => (
+              {displayImages.map((img, i) => (
                 <button
                   key={img.id}
                   onClick={() => setSelectedImageIndex(i)}

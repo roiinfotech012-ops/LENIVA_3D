@@ -1087,6 +1087,28 @@ export function getLiveVisualHeroImage(productKey: string, fallbackSrc: string):
   return fallbackSrc
 }
 
+export function isLiveVisualGalleryImageHidden(productKey: string, index: number): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const pub = getPublishedVisualPayload(productKey)
+    const draft = getDraftVisualPayload(productKey)
+    const payload = draft || pub
+    if (!payload) return false
+    if (index === 0) {
+      return Boolean(
+        payload.elementOverrides?.['hero.image']?.hidden ||
+          payload.elementOverrides?.['auto:img:0']?.hidden
+      )
+    }
+    return Boolean(
+      payload.elementOverrides?.[`gallery.${index}`]?.hidden ||
+        payload.elementOverrides?.[`auto:img:${index + 1}`]?.hidden
+    )
+  } catch {
+    return false
+  }
+}
+
 export function getLiveVisualGalleryImage(productKey: string, index: number, fallbackSrc: string): string {
   if (index === 0) return getLiveVisualHeroImage(productKey, fallbackSrc)
   if (typeof window === 'undefined') return fallbackSrc

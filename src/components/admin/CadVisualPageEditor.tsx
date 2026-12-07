@@ -485,11 +485,31 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
     }
   }, [])
 
-  // Full unified visual catalog (Base pages + Custom CAD Softwares + Custom 3D Printers + Custom 3D Scanners)
+  // Full unified visual catalog (Base pages + Custom CAD Softwares + Custom 3D Printers + Custom 3D Scanners + Catalog custom items)
   const fullVisualCatalog = useMemo<VisualPageCatalogItem[]>(() => {
-    const deletedSet = new Set([...deletedCadKeys, ...deletedPrinterKeys, ...deletedScannerKeys])
+    const normalizeDel = (arr: string[]) => {
+      const s = new Set<string>()
+      for (const k of arr) {
+        if (typeof k === 'string' && k) {
+          s.add(k.toLowerCase())
+          s.add(k.replace(/^(printer_|cad_|scanner_|filament_)/, '').replace(/_/g, '-').toLowerCase())
+        }
+      }
+      return s
+    }
+    const deletedCadSet = normalizeDel(deletedCadKeys)
+    const deletedPrinterSet = normalizeDel(deletedPrinterKeys)
+    const deletedScannerSet = normalizeDel(deletedScannerKeys)
+
+    const isKeyDeleted = (key: string, group: 'cad' | 'printers' | 'scanners') => {
+      const k = (key || '').toLowerCase()
+      const clean = k.replace(/^(printer_|cad_|scanner_|filament_)/, '').replace(/_/g, '-')
+      const set = group === 'cad' ? deletedCadSet : group === 'scanners' ? deletedScannerSet : deletedPrinterSet
+      return set.has(k) || set.has(clean)
+    }
+
     const customCadItems: VisualPageCatalogItem[] = customCadProducts
-      .filter((p: any) => p && p.key && !deletedSet.has(p.key))
+      .filter((p: any) => p && p.key && !isKeyDeleted(p.key, 'cad'))
       .map((p: any) => ({
         key: p.key,
         label: p.label || p.name,
@@ -497,11 +517,11 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
         category: p.category || '2D DWG CAD Software',
         editorGroup: 'cad',
         route: p.route || `/products/${p.key.replace(/^cad_/, '')}`,
-        heroImage: p.heroImage || '/images/ares-standard/ares-standard-hero.jpg',
+        heroImage: p.heroImage || '/images/software/ares-standard.jpg',
         defaultBrochureUrl: p.route || `/products/${p.key.replace(/^cad_/, '')}`,
       }))
     const customPrinterItems: VisualPageCatalogItem[] = customPrinterProducts
-      .filter((p: any) => p && p.key && !deletedSet.has(p.key))
+      .filter((p: any) => p && p.key && !isKeyDeleted(p.key, 'printers'))
       .map((p: any) => ({
         key: p.key,
         label: p.label || p.name,
@@ -513,7 +533,7 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
         defaultBrochureUrl: p.defaultBrochureUrl || '/brochures/pratham-mini.pdf',
       }))
     const customScannerItems: VisualPageCatalogItem[] = customScannerProducts
-      .filter((p: any) => p && p.key && !deletedSet.has(p.key))
+      .filter((p: any) => p && p.key && !isKeyDeleted(p.key, 'scanners'))
       .map((p: any) => ({
         key: p.key,
         label: p.label || p.name,
@@ -524,8 +544,46 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
         heroImage: p.heroImage || '/images/products/devok-mt.jpg',
         defaultBrochureUrl: p.defaultBrochureUrl || '/brochures/devok-mt.pdf',
       }))
-    const baseItems = VISUAL_PAGE_CATALOG.filter(p => !deletedSet.has(p.key))
-    return [...baseItems, ...customCadItems, ...customPrinterItems, ...customScannerItems]
+    const baseItems = VISUAL_PAGE_CATALOG.filter(p => !isKeyDeleted(p.key, p.editorGroup))
+
+    // Also include any custom items from leniva_admin_products_catalog (e.g. STAAD.Pro) that are not yet in base/custom lists
+    const seenSlugs = new Set<string>()
+    for (const item of [...baseItems, ...customCadItems, ...customPrinterItems, ...customScannerItems]) {
+      const slug = (item.route || '').split('/').filter(Boolean).pop()?.toLowerCase()
+      if (slug) seenSlugs.add(slug)
+      seenSlugs.add(item.key.toLowerCase())
+      seenSlugs.add(item.key.replace(/^(printer_|cad_|scanner_|filament_)/, '').replace(/_/g, '-').toLowerCase())
+    }
+    const extraCatalogItems: VisualPageCatalogItem[] = []
+    try {
+      const storedCat = JSON.parse(localStorage.getItem('leniva_admin_products_catalog') || '[]')
+      if (Array.isArray(storedCat)) {
+        for (const p of storedCat) {
+          if (!p || !p.name) continue
+          const slug = String(p.slug || p.id || '').toLowerCase()
+          if (!slug || seenSlugs.has(slug)) continue
+          const catStr = `${p.category || ''} ${p.category_slug || ''} ${p.technology || ''}`.toLowerCase()
+          const isCad = catStr.includes('cad') || catStr.includes('software')
+          const isScanner = catStr.includes('scanner')
+          const group: 'cad' | 'printers' | 'scanners' = isCad ? 'cad' : isScanner ? 'scanners' : 'printers'
+          const itemKey = `${isCad ? 'cad_' : isScanner ? 'scanner_' : 'printer_'}${slug}`
+          if (isKeyDeleted(itemKey, group) || isKeyDeleted(slug, group)) continue
+          seenSlugs.add(slug)
+          extraCatalogItems.push({
+            key: itemKey,
+            label: p.name,
+            brand: p.brand || (isCad ? 'Graebert' : isScanner ? 'Shining3D' : 'Make3D'),
+            category: p.category || (isCad ? '2D DWG CAD Software' : isScanner ? '3D Scanners' : 'FDM 3D Printers'),
+            editorGroup: group,
+            route: `/products/${slug}`,
+            heroImage: p.hero_image || (isCad ? '/images/software/ares-standard.jpg' : isScanner ? '/images/products/devok-mt.jpg' : '/images/products/pratham-mini.png'),
+            defaultBrochureUrl: p.brochure_url || `/products/${slug}`,
+          })
+        }
+      }
+    } catch {}
+
+    return [...baseItems, ...customCadItems, ...customPrinterItems, ...customScannerItems, ...extraCatalogItems]
   }, [customCadProducts, deletedCadKeys, customPrinterProducts, deletedPrinterKeys, customScannerProducts, deletedScannerKeys])
 
   // All active CAD software items (both custom and standard)
@@ -779,13 +837,30 @@ export const CadVisualPageEditor: React.FC<CadVisualPageEditorProps> = ({
       localStorage.setItem('leniva_cad_edits', JSON.stringify(existingEdits2))
     } catch {}
 
-    // 4. Remove from leniva_admin_products_catalog
+    // 4. Remove from leniva_admin_products_catalog & leniva_navigation_config
     const slug = key.replace(/^cad_/, '').replace(/_/g, '-')
     try {
       const storedCat = JSON.parse(localStorage.getItem('leniva_admin_products_catalog') || '[]')
       const filteredCat = storedCat.filter((p: any) => p.slug !== slug && p.id !== slug && p.id !== key && p.slug !== key.replace(/^cad_/, ''))
       localStorage.setItem('leniva_admin_products_catalog', JSON.stringify(filteredCat))
     } catch {}
+    try {
+      const navRaw = localStorage.getItem('leniva_navigation_config')
+      if (navRaw) {
+        const nav = JSON.parse(navRaw)
+        if (Array.isArray(nav?.cadMegaMenu?.categories)) {
+          nav.cadMegaMenu.categories = nav.cadMegaMenu.categories.map((cat: any) => ({
+            ...cat,
+            products: Array.isArray(cat.products)
+              ? cat.products.filter((p: any) => (p.slug || '').toLowerCase() !== slug.toLowerCase())
+              : [],
+          }))
+          localStorage.setItem('leniva_navigation_config', JSON.stringify(nav))
+        }
+      }
+    } catch {}
+    window.dispatchEvent(new Event('leniva_nav_config_updated'))
+    window.dispatchEvent(new Event('leniva_products_catalog_updated'))
 
     // 5. Remove any drafts / published payloads
     try {

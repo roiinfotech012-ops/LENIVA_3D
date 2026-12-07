@@ -1987,7 +1987,22 @@ export default function AdminPage() {
     if (enquirySourceFilter !== 'all' && e.source_page !== enquirySourceFilter) return false
     if (enquiryEmailFilter !== 'all' && e.email_notification_status !== enquiryEmailFilter) return false
     if (enquiryDateFilter) {
-      const enquiryDate = (e.created_at || '').slice(0, 10)
+      const toLocalYmd = (raw?: string): string => {
+        if (!raw) return ''
+        const trimmed = String(raw).trim()
+        if (/^\d{4}-\d{2}-\d{2}/.test(trimmed) && !trimmed.includes('T')) {
+          return trimmed.slice(0, 10)
+        }
+        const dt = new Date(trimmed)
+        if (!Number.isNaN(dt.getTime())) {
+          const y = dt.getFullYear()
+          const m = String(dt.getMonth() + 1).padStart(2, '0')
+          const d = String(dt.getDate()).padStart(2, '0')
+          return `${y}-${m}-${d}`
+        }
+        return trimmed.slice(0, 10)
+      }
+      const enquiryDate = e.submitted_date ? toLocalYmd(e.submitted_date) : toLocalYmd(e.created_at)
       if (enquiryDate !== enquiryDateFilter) return false
     }
     if (enquirySearchInput.trim()) {

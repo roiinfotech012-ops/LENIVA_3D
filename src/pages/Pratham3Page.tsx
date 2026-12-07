@@ -25,9 +25,24 @@ import {
   PhoneCall,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
+import { getLiveVisualHeroImage } from '../utils/cadVisualEditorStore'
 
 export const Pratham3Page: React.FC = () => {
   const { openQuoteModal } = useApp()
+  const [liveHeroImg, setLiveHeroImg] = useState<string>(() =>
+    getLiveVisualHeroImage('pratham_3', '/images/products/pratham-3-0.png')
+  )
+
+  useEffect(() => {
+    const refresh = () => {
+      setLiveHeroImg(getLiveVisualHeroImage('pratham_3', '/images/products/pratham-3-0.png'))
+    }
+    const events = ['leniva_cad_visual_updated', 'leniva_cloud_cms_synced', 'storage']
+    events.forEach(ev => window.addEventListener(ev, refresh))
+    return () => {
+      events.forEach(ev => window.removeEventListener(ev, refresh))
+    }
+  }, [])
 
   // Interactive State
   const [activeSpecTab, setActiveSpecTab] = useState<'print' | 'motion' | 'hardware' | 'software'>('print')
@@ -613,7 +628,7 @@ export const Pratham3Page: React.FC = () => {
               <div className="relative z-10 w-full max-w-[420px] aspect-square flex items-center justify-center transition-transform duration-700 hover:scale-[1.03]">
                 <img
                   data-cad-path="hero.image"
-                  src="/images/products/pratham-3-0.png"
+                  src={liveHeroImg}
                   alt="Pratham 3.0 Industrial FDM 3D Printer - 300 x 300 x 300 mm"
                   className="w-full h-full object-contain drop-shadow-[0_25px_35px_rgba(0,0,0,0.18)]"
                   loading="eager"
@@ -911,7 +926,7 @@ export const Pratham3Page: React.FC = () => {
             </div>
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-center">
               <img
-                src="/images/products/pratham-3-0.png"
+                src={liveHeroImg}
                 alt="Industrial Grade Pratham 3.0"
                 className="w-40 h-40 object-contain mx-auto"
                 loading="lazy"

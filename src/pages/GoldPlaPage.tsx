@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import { initialGoldData, GoldProductData, FilamentVariant } from '../data/goldPlaData'
 import { useApp } from '../context/AppContext'
-import { getLiveVisualHeroImage, getLiveVisualGalleryImage } from '../utils/cadVisualEditorStore'
+import { getLiveVisualHeroImage, getLiveVisualGalleryImage, isLiveVisualGalleryImageHidden } from '../utils/cadVisualEditorStore'
 import { getStoredProductsCatalog } from '../utils/productCatalog'
 
 function resolveGoldPlaHeroImage(fallback: string): string {
@@ -325,14 +325,18 @@ export const GoldPlaPage: React.FC<GoldPageProps> = ({ customData }) => {
     }
   }, [productData.images])
 
-  const displayImages = productData.images.map((img, i) => ({
-    ...img,
-    src: getLiveVisualGalleryImage(
-      'filament_gold_pla',
-      i,
-      i === 0 && liveHeroImg ? liveHeroImg : img.src
-    ),
-  }))
+  const filteredImages = productData.images
+    .map((img, i) => ({
+      ...img,
+      hidden: isLiveVisualGalleryImageHidden('filament_gold_pla', i),
+      src: getLiveVisualGalleryImage(
+        'filament_gold_pla',
+        i,
+        i === 0 && liveHeroImg ? liveHeroImg : img.src
+      ),
+    }))
+    .filter(img => !img.hidden)
+  const displayImages = filteredImages.length > 0 ? filteredImages : [productData.images[0]]
   const currentDisplayImage = displayImages[activeImageIndex] || displayImages[0]
 
   return (
@@ -1248,7 +1252,7 @@ export const GoldPlaPage: React.FC<GoldPageProps> = ({ customData }) => {
             </div>
 
             <div className="flex items-center justify-center space-x-2 pt-2 overflow-x-auto">
-              {productData.images.map((img, i) => (
+              {displayImages.map((img, i) => (
                 <button
                   key={img.id}
                   onClick={() => setActiveImageIndex(i)}
