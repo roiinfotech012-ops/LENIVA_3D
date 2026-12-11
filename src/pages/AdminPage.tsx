@@ -6961,14 +6961,6 @@ export default function AdminPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                        <button
-                          onClick={handleResetBlogsCatalog}
-                          className="inline-flex items-center space-x-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold cursor-pointer transition-colors"
-                          title="Restore default engineering articles"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
-                          <span>Reset Defaults</span>
-                        </button>
                         <a
                           href="/blog"
                           target="_blank"
@@ -7046,7 +7038,9 @@ export default function AdminPage() {
                         <div className="relative w-full sm:w-60">
                           <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                           <input
-                            type="text"
+                            type="search"
+                            name="blog-article-search"
+                            autoComplete="off"
                             placeholder="Search articles, tags..."
                             value={blogSearchQuery}
                             onChange={e => setBlogSearchQuery(e.target.value)}
