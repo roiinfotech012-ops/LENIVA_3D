@@ -7551,7 +7551,10 @@ export default function AdminPage() {
                                     const target = e.currentTarget
                                     if (target.dataset.fallbackApplied) return
                                     target.dataset.fallbackApplied = '1'
-                                    const fallback = FALLBACK_PUBLIC_HERO_BANNERS[activeHeroSlideIdx % FALLBACK_PUBLIC_HERO_BANNERS.length] || '/hero-banner-1.png'
+                                    const fallback =
+                                      DEFAULT_HERO_BANNERS[activeHeroSlideIdx % DEFAULT_HERO_BANNERS.length] ||
+                                      FALLBACK_PUBLIC_HERO_BANNERS[activeHeroSlideIdx % FALLBACK_PUBLIC_HERO_BANNERS.length] ||
+                                      '/hero-banner-1.png'
                                     target.src = fallback
                                   }}
                                 />
