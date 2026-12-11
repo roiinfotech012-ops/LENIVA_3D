@@ -7033,29 +7033,8 @@ export default function AdminPage() {
                         ))}
                       </div>
 
-                      {/* Search and View Mode Switcher */}
+                      {/* View Mode Switcher */}
                       <div className="flex items-center space-x-2 shrink-0">
-                        <div className="relative w-full sm:w-60">
-                          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                          <input
-                            type="search"
-                            name="blog-article-search"
-                            autoComplete="off"
-                            placeholder="Search articles, tags..."
-                            value={blogSearchQuery}
-                            onChange={e => setBlogSearchQuery(e.target.value)}
-                            className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-blue-500 transition-colors"
-                          />
-                          {blogSearchQuery && (
-                            <button
-                              onClick={() => setBlogSearchQuery('')}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 cursor-pointer"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-
                         <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                           <button
                             type="button"
