@@ -7564,15 +7564,16 @@ export default function AdminPage() {
                               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 px-1">Banner Image Preview</p>
                               <div className="aspect-[1024/341] rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center border border-slate-100">
                                 <img
+                                  key={`${activeHeroSlideIdx}-${currentHeroSlide.image || 'default'}`}
                                   src={currentHeroSlide.image || DEFAULT_HERO_BANNERS[activeHeroSlideIdx % DEFAULT_HERO_BANNERS.length] || FALLBACK_PUBLIC_HERO_BANNERS[activeHeroSlideIdx % FALLBACK_PUBLIC_HERO_BANNERS.length]}
                                   alt={currentHeroSlide.alt}
                                   className="w-full h-full object-cover"
                                   onError={(e) => {
                                     const target = e.currentTarget
+                                    if (target.dataset.fallbackApplied) return
+                                    target.dataset.fallbackApplied = '1'
                                     const fallback = FALLBACK_PUBLIC_HERO_BANNERS[activeHeroSlideIdx % FALLBACK_PUBLIC_HERO_BANNERS.length] || '/hero-banner-1.png'
-                                    if (target.src !== fallback) {
-                                      target.src = fallback
-                                    }
+                                    target.src = fallback
                                   }}
                                 />
                               </div>
