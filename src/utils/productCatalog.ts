@@ -1021,12 +1021,16 @@ export function mergeCatalogWithHardwareData<T extends Record<string, any>>(
     }
   }
   if (Array.isArray(prod.faqs) && prod.faqs.length > 0 && Array.isArray(result.faqs)) {
-    result.faqs = prod.faqs.map(f => ({
-      q: f.question,
-      a: f.answer,
-      question: f.question,
-      answer: f.answer,
-    }))
+    result.faqs = prod.faqs.map((f: any, i: number) => {
+      const q = f.question || f.q || result.faqs[i]?.q || ''
+      const a = f.answer || f.a || result.faqs[i]?.a || ''
+      return {
+        q,
+        a,
+        question: q,
+        answer: a,
+      }
+    })
   }
   if (Array.isArray(prod.print_gallery) && prod.print_gallery.length > 0 && Array.isArray(result.gallery)) {
     result.gallery = prod.print_gallery.map((g, i) => ({
