@@ -21,24 +21,37 @@ window.addEventListener('vite:preloadError', (event: any) => {
 
 const rootElement = document.getElementById('root')!
 
-// 1. Mount React UI immediately (instant render, zero blank screen delay)
-ReactDOM.createRoot(rootElement).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>,
-)
+const mountApp = () => {
+  ReactDOM.createRoot(rootElement).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </React.StrictMode>,
+  )
+}
 
-// 2. Initialize Cloud CMS sync immediately (zero impact on initial paint)
+// 1. If this browser already has a synced CMS snapshot, mount immediately (0ms) and sync in background.
+// 2. If this is a brand-new domain/visitor with empty localStorage, wait up to 4s for PostgreSQL CMS state first
+//    so the live Admin-published design renders statically on the very first paint without flashing defaults.
 if (typeof window !== 'undefined') {
-  try {
-    initCloudCmsSync({ timeoutMs: 2500 }).catch(err => {
+  const hasLocalCmsSnapshot = Boolean(window.localStorage.getItem('leniva_cms_updated_at_v1'))
+  if (hasLocalCmsSnapshot) {
+    mountApp()
+    initCloudCmsSync({ timeoutMs: 4000 }).catch(err => {
       console.warn('Cloud CMS background sync non-fatal warning:', err)
     })
-  } catch (err) {
-    console.warn('Failed to start Cloud CMS sync:', err)
+  } else {
+    initCloudCmsSync({ timeoutMs: 4000 })
+      .catch(err => {
+        console.warn('Cloud CMS initial sync non-fatal warning:', err)
+      })
+      .finally(() => {
+        mountApp()
+      })
   }
+} else {
+  mountApp()
 }
 
 

@@ -1099,6 +1099,7 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
     }
 
     let changedAnyKey = false
+    let changedDesignKey = false
     isApplyingRemoteSync = true
     try {
       for (const k of SYNCED_CMS_KEYS) {
@@ -1113,7 +1114,12 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
           }
 
           if (!localIsNewer && localVal !== remoteVal) {
-            if (safeSetRemoteItem(k, remoteVal)) changedAnyKey = true
+            if (safeSetRemoteItem(k, remoteVal)) {
+              changedAnyKey = true
+              if (k !== 'leniva_admin_quotes' && k !== 'leniva_admin_contacts' && k !== 'leniva_admin_enquiries') {
+                changedDesignKey = true
+              }
+            }
           }
         }
       }
@@ -1128,7 +1134,7 @@ export async function pullCmsStateFromCloud(forceApply = false): Promise<boolean
       await pushCmsStateToCloud()
     }
 
-    if (changedAnyKey || forceApply) {
+    if (changedDesignKey || forceApply) {
       dispatchAllCmsUpdatedEvents()
     }
     return changedAnyKey
@@ -1150,125 +1156,8 @@ function runReleaseLocalStorageMigration(): void {
   const MIGRATION_KEY = 'leniva_release_migration_2026_10_22_v3'
   try {
     if (rawGetItem(MIGRATION_KEY) === '1') return
-
-    // 1. Clean stale home page content overrides so updated hero banner 4, trusted partner text, and ARES Standard 2D slide show up
-    const rawHome = rawGetItem('leniva_home_page_content_v1')
-    if (rawHome) {
-      try {
-        const parsedHome = JSON.parse(rawHome)
-        if (parsedHome && typeof parsedHome === 'object') {
-          if (parsedHome.hero) {
-            if (!parsedHome.hero.headlinePrefix || parsedHome.hero.headlinePrefix.includes('Authorized')) {
-              parsedHome.hero.headlinePrefix = 'Your Trusted Partner in '
-            }
-            if (Array.isArray(parsedHome.hero.slides)) {
-              parsedHome.hero.slides = parsedHome.hero.slides.map((s: any) => {
-                const isDataImg = typeof s?.image === 'string' && (s.image.startsWith('data:') || s.image.startsWith('blob:'))
-                const isCustomLocal = typeof s?.image === 'string' && s.image.startsWith('/images/')
-                const isExternal = typeof s?.image === 'string' && (s.image.startsWith('http://') || s.image.startsWith('https://')) && !s.image.includes('localhost')
-                const isStaleHash = typeof s?.image === 'string' && (s.image.includes('/assets/hero-banner-') || s.image.includes('/src/assets/hero/'))
-                
-                // If it's a stale bundle hash or invalid path, clean it so the fresh imported asset is loaded
-                if (isStaleHash || (!isDataImg && !isCustomLocal && !isExternal)) {
-                  const { image, ...rest } = s || {}
-                  return rest
-                }
-                return s
-              })
-            }
-          }
-          if (parsedHome.cadSoftware?.ares && Array.isArray(parsedHome.cadSoftware.ares.slides)) {
-            const has2d = parsedHome.cadSoftware.ares.slides.some(
-              (sl: any) =>
-                sl?.src === '/images/ares-standard/designed-for-2d-drawing-workflows.jpg' ||
-                sl?.src === '/images/software/ares-standard.jpg'
-            )
-            if (!has2d) {
-              parsedHome.cadSoftware.ares.slides = [
-                { src: '/images/ares-standard/designed-for-2d-drawing-workflows.jpg', name: 'ARES Standard' },
-                { src: '/images/software/ares-standard.jpg', name: 'ARES Standard 2D CAD' },
-                ...parsedHome.cadSoftware.ares.slides,
-              ]
-            }
-          }
-          rawSetItem('leniva_home_page_content_v1', JSON.stringify(parsedHome))
-        }
-      } catch {
-        rawRemoveItem('leniva_home_page_content_v1')
-      }
-    }
-
-    // 2. Clean stale about page content overrides
-    const rawAbout = rawGetItem('leniva_about_page_content_v1')
-    if (rawAbout) {
-      try {
-        const parsedAbout = JSON.parse(rawAbout)
-        if (parsedAbout && typeof parsedAbout === 'object') {
-          if (parsedAbout.hero) {
-            parsedAbout.hero.quoteSubject = 'Schedule Engineering Consultation'
-          }
-          if (parsedAbout.heritage?.stat2Title && /hq|headquarters/i.test(parsedAbout.heritage.stat2Title)) {
-            parsedAbout.heritage.stat2Title = 'Bengaluru Office'
-          }
-          if (parsedAbout.portfolio?.scannerCard) {
-            parsedAbout.portfolio.scannerCard.linkUrl = '/products/3d-scanners'
-          }
-          if (parsedAbout.portfolio?.printerCard) {
-            parsedAbout.portfolio.printerCard.linkUrl = '/products'
-          }
-          rawSetItem('leniva_about_page_content_v1', JSON.stringify(parsedAbout))
-        }
-      } catch {
-        rawRemoveItem('leniva_about_page_content_v1')
-      }
-    }
-
-    // 3. Clean stale site settings (only if workingHours is missing)
-    const rawSettings = rawGetItem('leniva_site_settings')
-    if (rawSettings) {
-      try {
-        const parsedSettings = JSON.parse(rawSettings)
-        if (parsedSettings && typeof parsedSettings === 'object' && !parsedSettings.workingHours) {
-          parsedSettings.workingHours = 'Monday – Friday: 9:30 AM – 6:00 PM IST | Saturday: 9:30 AM – 1:30 PM IST'
-          rawSetItem('leniva_site_settings', JSON.stringify(parsedSettings))
-        }
-      } catch {
-        rawRemoveItem('leniva_site_settings')
-      }
-    }
-
-    // 4. Clean stale blog post images with old Vite bundle hashes or missing paths
-    const rawBlogs = rawGetItem('leniva_admin_blogs_catalog')
-    if (rawBlogs) {
-      try {
-        const parsedBlogs = JSON.parse(rawBlogs)
-        if (Array.isArray(parsedBlogs) && parsedBlogs.length > 0) {
-          const publicBlogImages: Record<string, string> = {
-            'blog-1': '/images/blogs/blog-reverse-engineering.jpg',
-            'blog-2': '/images/blogs/blog-fdm-lcd-dlp.jpg',
-            'blog-3': '/images/blogs/blog-3d-scanning-inspection.jpg',
-            'blog-4': '/images/blogs/blog-cad-additive-manufacturing.jpg',
-            'blog-5': '/images/blogs/blog-industrial-3d-printing.jpg',
-          }
-          let modified = false
-          parsedBlogs.forEach((b: any) => {
-            const isStale = typeof b?.image === 'string' && (b.image.includes('/assets/blog-') || b.image.includes('/src/assets/blogs/'))
-            if (isStale || !b?.image) {
-              b.image = publicBlogImages[b.id] || publicBlogImages[b.slug] || '/images/blogs/blog-reverse-engineering.jpg'
-              modified = true
-            }
-          })
-          if (modified) {
-            rawSetItem('leniva_admin_blogs_catalog', JSON.stringify(parsedBlogs))
-          }
-        }
-      } catch {
-        rawRemoveItem('leniva_admin_blogs_catalog')
-      }
-    }
-
+    // Mark migration complete without mutating Admin-published CMS design or /api/media image URLs
     rawSetItem(MIGRATION_KEY, '1')
-    dispatchAllCmsUpdatedEvents()
   } catch (e) {
     console.warn('Migration warning:', e)
   }
