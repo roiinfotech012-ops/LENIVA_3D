@@ -8303,51 +8303,96 @@ export default function AdminPage() {
                                       }}
                                     />
                                   </div>
-                                  <div>
+                                  <div className="space-y-1">
                                     <input
                                       type="text"
                                       value={slide.name}
                                       onChange={(e) => {
                                         const updatedSlides = [...curPrinterCard.slides]
                                         updatedSlides[idx] = { ...slide, name: e.target.value }
-                                        setHomeContentData({
+                                        const nextHome = {
                                           ...homeContentData,
                                           printers: {
                                             ...homeContentData.printers,
                                             [activePrinterCardKey]: { ...curPrinterCard, slides: updatedSlides },
                                           },
-                                        })
+                                        }
+                                        setHomeContentData(nextHome)
+                                        saveStoredHomeContent(nextHome)
                                       }}
                                       className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-[11px] font-bold"
                                     />
-                                    <input
-                                      type="text"
-                                      value={slide.src}
-                                      onChange={(e) => {
-                                        const updatedSlides = [...curPrinterCard.slides]
-                                        updatedSlides[idx] = { ...slide, src: e.target.value }
-                                        setHomeContentData({
-                                          ...homeContentData,
-                                          printers: {
-                                            ...homeContentData.printers,
-                                            [activePrinterCardKey]: { ...curPrinterCard, slides: updatedSlides },
-                                          },
-                                        })
-                                      }}
-                                      className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-mono mt-1 text-slate-500"
-                                    />
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="text"
+                                        value={slide.src}
+                                        onChange={(e) => {
+                                          const updatedSlides = [...curPrinterCard.slides]
+                                          updatedSlides[idx] = { ...slide, src: e.target.value }
+                                          const nextHome = {
+                                            ...homeContentData,
+                                            printers: {
+                                              ...homeContentData.printers,
+                                              [activePrinterCardKey]: { ...curPrinterCard, slides: updatedSlides },
+                                            },
+                                          }
+                                          setHomeContentData(nextHome)
+                                          saveStoredHomeContent(nextHome)
+                                        }}
+                                        className="flex-1 min-w-0 px-2 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-mono text-slate-500"
+                                      />
+                                      <label className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold cursor-pointer shrink-0">
+                                        Upload
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          className="hidden"
+                                          onChange={async (e) => {
+                                            const file = e.target.files?.[0]
+                                            e.target.value = ''
+                                            if (!file) return
+                                            try {
+                                              const res = await uploadAssetToPersistentStorage(file, 'image')
+                                              if (res?.url) {
+                                                setHomeContentData(prev => {
+                                                  const curCard = (prev.printers as any)[activePrinterCardKey]
+                                                  const updatedSlides = [...(curCard?.slides || [])]
+                                                  updatedSlides[idx] = { ...slide, src: res.url }
+                                                  const nextHome = {
+                                                    ...prev,
+                                                    printers: {
+                                                      ...prev.printers,
+                                                      [activePrinterCardKey]: { ...curCard, slides: updatedSlides },
+                                                    },
+                                                  }
+                                                  saveStoredHomeContent(nextHome)
+                                                  pushCmsStateToCloud().catch(() => false)
+                                                  return nextHome
+                                                })
+                                              }
+                                            } catch (err) {
+                                              console.error('Model image upload error:', err)
+                                            }
+                                          }}
+                                        />
+                                      </label>
+                                    </div>
                                   </div>
                                   {curPrinterCard.slides.length > 1 && (
                                     <button
+                                      type="button"
                                       onClick={() => {
                                         const updatedSlides = curPrinterCard.slides.filter((_, i) => i !== idx)
-                                        setHomeContentData({
+                                        const nextHome = {
                                           ...homeContentData,
                                           printers: {
                                             ...homeContentData.printers,
                                             [activePrinterCardKey]: { ...curPrinterCard, slides: updatedSlides },
                                           },
-                                        })
+                                        }
+                                        setHomeContentData(nextHome)
+                                        saveStoredHomeContent(nextHome)
+                                        pushCmsStateToCloud().catch(() => false)
                                       }}
                                       className="absolute top-2 right-2 p-1 bg-white hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-md border border-slate-200 shadow-2xs transition-colors cursor-pointer"
                                       title="Delete model slide"
@@ -8360,7 +8405,7 @@ export default function AdminPage() {
                             </div>
 
                             {/* Add New Model Slide */}
-                            <div className="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                            <div className="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
                               <p className="font-bold text-slate-700 text-[11px]">Add New Model to Carousel</p>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input
@@ -8370,18 +8415,57 @@ export default function AdminPage() {
                                   onChange={(e) => setNewPrinterSlideName(e.target.value)}
                                   className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl"
                                 />
-                                <input
-                                  type="text"
-                                  placeholder="Image Path (e.g. /images/products/pratham-plus.png)"
-                                  value={newPrinterSlideSrc}
-                                  onChange={(e) => setNewPrinterSlideSrc(e.target.value)}
-                                  className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl"
-                                />
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="text"
+                                    placeholder="Image Path (e.g. /images/products/pratham-plus.png)"
+                                    value={newPrinterSlideSrc}
+                                    onChange={(e) => setNewPrinterSlideSrc(e.target.value)}
+                                    className="flex-1 min-w-0 px-3 py-1.5 bg-white border border-slate-200 rounded-xl"
+                                  />
+                                  <label className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold cursor-pointer shrink-0">
+                                    Upload Image
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={async (e) => {
+                                        const file = e.target.files?.[0]
+                                        e.target.value = ''
+                                        if (!file) return
+                                        try {
+                                          const res = await uploadAssetToPersistentStorage(file, 'image')
+                                          if (res?.url) {
+                                            setNewPrinterSlideSrc(res.url)
+                                          }
+                                        } catch (err) {
+                                          console.error('New model image upload error:', err)
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                </div>
                               </div>
+                              {newPrinterSlideSrc && (
+                                <div className="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 w-fit">
+                                  <img
+                                    src={newPrinterSlideSrc}
+                                    alt={newPrinterSlideName || 'Preview'}
+                                    className="h-12 w-12 object-contain rounded"
+                                  />
+                                  <span className="text-[11px] text-slate-500 font-mono truncate max-w-xs">
+                                    {newPrinterSlideSrc}
+                                  </span>
+                                </div>
+                              )}
                               <button
+                                type="button"
                                 onClick={() => {
-                                  if (!newPrinterSlideName.trim() || !newPrinterSlideSrc.trim()) return
-                                  setHomeContentData({
+                                  if (!newPrinterSlideName.trim() || !newPrinterSlideSrc.trim()) {
+                                    alert('Please enter a Model Name and upload or enter an Image Path.')
+                                    return
+                                  }
+                                  const nextHome = {
                                     ...homeContentData,
                                     printers: {
                                       ...homeContentData.printers,
@@ -8393,7 +8477,10 @@ export default function AdminPage() {
                                         ],
                                       },
                                     },
-                                  })
+                                  }
+                                  setHomeContentData(nextHome)
+                                  saveStoredHomeContent(nextHome)
+                                  pushCmsStateToCloud().catch(() => false)
                                   setNewPrinterSlideName('')
                                   setNewPrinterSlideSrc('')
                                 }}
