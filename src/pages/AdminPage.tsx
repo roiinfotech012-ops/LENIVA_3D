@@ -2477,6 +2477,13 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col font-inter overflow-x-hidden w-full">
+      {uploadingField && (
+        <div className="fixed bottom-5 right-5 z-[100] bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700 flex items-center gap-2.5 text-xs font-bold">
+          <RefreshCw className="w-4 h-4 animate-spin text-blue-400" />
+          <span>Uploading image...</span>
+        </div>
+      )}
+
       {/* Top Admin Navbar */}
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40">
         <div className={`mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between transition-all ${
@@ -7560,16 +7567,18 @@ export default function AdminPage() {
                                 />
                               </div>
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                <label className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg cursor-pointer border border-slate-300">
-                                  Upload Image
+                                <label className={`px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-300 ${uploadingField === 'hero-banner' ? 'opacity-60 cursor-wait' : 'cursor-pointer'}`}>
+                                  {uploadingField === 'hero-banner' ? 'Uploading...' : 'Upload Image'}
                                   <input
                                     type="file"
                                     accept="image/*"
                                     className="hidden"
+                                    disabled={uploadingField === 'hero-banner'}
                                     onChange={async (e) => {
                                       const file = e.target.files?.[0]
                                       e.target.value = ''
                                       if (!file) return
+                                      setUploadingField('hero-banner')
                                       try {
                                         const res = await uploadAssetToPersistentStorage(file, 'image')
                                         if (res?.url) {
@@ -7587,6 +7596,8 @@ export default function AdminPage() {
                                         }
                                       } catch (err: any) {
                                         alert(err?.message || 'Failed to upload banner image')
+                                      } finally {
+                                        setUploadingField(null)
                                       }
                                     }}
                                   />
@@ -8341,16 +8352,18 @@ export default function AdminPage() {
                                         }}
                                         className="flex-1 min-w-0 px-2 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-mono text-slate-500"
                                       />
-                                      <label className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold cursor-pointer shrink-0">
-                                        Upload
+                                      <label className={`px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold shrink-0 ${uploadingField === `printer-slide-${idx}` ? 'opacity-60 cursor-wait' : 'cursor-pointer'}`}>
+                                        {uploadingField === `printer-slide-${idx}` ? 'Uploading...' : 'Upload'}
                                         <input
                                           type="file"
                                           accept="image/*"
                                           className="hidden"
+                                          disabled={uploadingField === `printer-slide-${idx}`}
                                           onChange={async (e) => {
                                             const file = e.target.files?.[0]
                                             e.target.value = ''
                                             if (!file) return
+                                            setUploadingField(`printer-slide-${idx}`)
                                             try {
                                               const res = await uploadAssetToPersistentStorage(file, 'image')
                                               if (res?.url) {
@@ -8372,6 +8385,8 @@ export default function AdminPage() {
                                               }
                                             } catch (err) {
                                               console.error('Model image upload error:', err)
+                                            } finally {
+                                              setUploadingField(null)
                                             }
                                           }}
                                         />
@@ -8423,16 +8438,18 @@ export default function AdminPage() {
                                     onChange={(e) => setNewPrinterSlideSrc(e.target.value)}
                                     className="flex-1 min-w-0 px-3 py-1.5 bg-white border border-slate-200 rounded-xl"
                                   />
-                                  <label className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold cursor-pointer shrink-0">
-                                    Upload Image
+                                  <label className={`px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shrink-0 ${uploadingField === 'printer-slide-new' ? 'opacity-60 cursor-wait' : 'cursor-pointer'}`}>
+                                    {uploadingField === 'printer-slide-new' ? 'Uploading...' : 'Upload Image'}
                                     <input
                                       type="file"
                                       accept="image/*"
                                       className="hidden"
+                                      disabled={uploadingField === 'printer-slide-new'}
                                       onChange={async (e) => {
                                         const file = e.target.files?.[0]
                                         e.target.value = ''
                                         if (!file) return
+                                        setUploadingField('printer-slide-new')
                                         try {
                                           const res = await uploadAssetToPersistentStorage(file, 'image')
                                           if (res?.url) {
@@ -8440,6 +8457,8 @@ export default function AdminPage() {
                                           }
                                         } catch (err) {
                                           console.error('New model image upload error:', err)
+                                        } finally {
+                                          setUploadingField(null)
                                         }
                                       }}
                                     />
@@ -8855,51 +8874,100 @@ export default function AdminPage() {
                                       }}
                                     />
                                   </div>
-                                  <div>
+                                  <div className="space-y-1">
                                     <input
                                       type="text"
                                       value={slide.name}
                                       onChange={(e) => {
                                         const updatedSlides = [...curCadCard.slides]
                                         updatedSlides[idx] = { ...slide, name: e.target.value }
-                                        setHomeContentData({
+                                        const nextHome = {
                                           ...homeContentData,
                                           cadSoftware: {
                                             ...homeContentData.cadSoftware,
                                             [activeCadCardKey]: { ...curCadCard, slides: updatedSlides },
                                           },
-                                        })
+                                        }
+                                        setHomeContentData(nextHome)
+                                        saveStoredHomeContent(nextHome)
                                       }}
                                       className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-[11px] font-bold"
                                     />
-                                    <input
-                                      type="text"
-                                      value={slide.src}
-                                      onChange={(e) => {
-                                        const updatedSlides = [...curCadCard.slides]
-                                        updatedSlides[idx] = { ...slide, src: e.target.value }
-                                        setHomeContentData({
-                                          ...homeContentData,
-                                          cadSoftware: {
-                                            ...homeContentData.cadSoftware,
-                                            [activeCadCardKey]: { ...curCadCard, slides: updatedSlides },
-                                          },
-                                        })
-                                      }}
-                                      className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-mono mt-1 text-slate-500"
-                                    />
+                                    <div className="flex items-center gap-1">
+                                      <input
+                                        type="text"
+                                        value={slide.src}
+                                        onChange={(e) => {
+                                          const updatedSlides = [...curCadCard.slides]
+                                          updatedSlides[idx] = { ...slide, src: e.target.value }
+                                          const nextHome = {
+                                            ...homeContentData,
+                                            cadSoftware: {
+                                              ...homeContentData.cadSoftware,
+                                              [activeCadCardKey]: { ...curCadCard, slides: updatedSlides },
+                                            },
+                                          }
+                                          setHomeContentData(nextHome)
+                                          saveStoredHomeContent(nextHome)
+                                        }}
+                                        className="flex-1 min-w-0 px-2 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-mono text-slate-500"
+                                      />
+                                      <label className={`px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-[10px] font-bold shrink-0 ${uploadingField === `cad-slide-${idx}` ? 'opacity-60 cursor-wait' : 'cursor-pointer'}`}>
+                                        {uploadingField === `cad-slide-${idx}` ? 'Uploading...' : 'Upload'}
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          className="hidden"
+                                          disabled={uploadingField === `cad-slide-${idx}`}
+                                          onChange={async (e) => {
+                                            const file = e.target.files?.[0]
+                                            e.target.value = ''
+                                            if (!file) return
+                                            setUploadingField(`cad-slide-${idx}`)
+                                            try {
+                                              const res = await uploadAssetToPersistentStorage(file, 'image')
+                                              if (res?.url) {
+                                                setHomeContentData(prev => {
+                                                  const curCard = (prev.cadSoftware as any)[activeCadCardKey]
+                                                  const updatedSlides = [...(curCard?.slides || [])]
+                                                  updatedSlides[idx] = { ...slide, src: res.url }
+                                                  const nextHome = {
+                                                    ...prev,
+                                                    cadSoftware: {
+                                                      ...prev.cadSoftware,
+                                                      [activeCadCardKey]: { ...curCard, slides: updatedSlides },
+                                                    },
+                                                  }
+                                                  saveStoredHomeContent(nextHome)
+                                                  pushCmsStateToCloud().catch(() => false)
+                                                  return nextHome
+                                                })
+                                              }
+                                            } catch (err) {
+                                              console.error('CAD edition image upload error:', err)
+                                            } finally {
+                                              setUploadingField(null)
+                                            }
+                                          }}
+                                        />
+                                      </label>
+                                    </div>
                                   </div>
                                   {curCadCard.slides.length > 1 && (
                                     <button
+                                      type="button"
                                       onClick={() => {
                                         const updatedSlides = curCadCard.slides.filter((_, i) => i !== idx)
-                                        setHomeContentData({
+                                        const nextHome = {
                                           ...homeContentData,
                                           cadSoftware: {
                                             ...homeContentData.cadSoftware,
                                             [activeCadCardKey]: { ...curCadCard, slides: updatedSlides },
                                           },
-                                        })
+                                        }
+                                        setHomeContentData(nextHome)
+                                        saveStoredHomeContent(nextHome)
+                                        pushCmsStateToCloud().catch(() => false)
                                       }}
                                       className="absolute top-2 right-2 p-1 bg-white hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-md border border-slate-200 shadow-2xs transition-colors cursor-pointer"
                                       title="Delete edition slide"
@@ -8912,7 +8980,7 @@ export default function AdminPage() {
                             </div>
 
                             {/* Add New Edition Slide */}
-                            <div className="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200 space-y-2">
+                            <div className="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
                               <p className="font-bold text-slate-700 text-[11px]">Add New Edition to Carousel</p>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 <input
@@ -8922,18 +8990,61 @@ export default function AdminPage() {
                                   onChange={(e) => setNewCadSlideName(e.target.value)}
                                   className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl"
                                 />
-                                <input
-                                  type="text"
-                                  placeholder="Image Path (e.g. /images/software/ares-touch.jpg)"
-                                  value={newCadSlideSrc}
-                                  onChange={(e) => setNewCadSlideSrc(e.target.value)}
-                                  className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl"
-                                />
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="text"
+                                    placeholder="Image Path (e.g. /images/software/ares-touch.jpg)"
+                                    value={newCadSlideSrc}
+                                    onChange={(e) => setNewCadSlideSrc(e.target.value)}
+                                    className="flex-1 min-w-0 px-3 py-1.5 bg-white border border-slate-200 rounded-xl"
+                                  />
+                                  <label className={`px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold shrink-0 ${uploadingField === 'cad-slide-new' ? 'opacity-60 cursor-wait' : 'cursor-pointer'}`}>
+                                    {uploadingField === 'cad-slide-new' ? 'Uploading...' : 'Upload Image'}
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      disabled={uploadingField === 'cad-slide-new'}
+                                      onChange={async (e) => {
+                                        const file = e.target.files?.[0]
+                                        e.target.value = ''
+                                        if (!file) return
+                                        setUploadingField('cad-slide-new')
+                                        try {
+                                          const res = await uploadAssetToPersistentStorage(file, 'image')
+                                          if (res?.url) {
+                                            setNewCadSlideSrc(res.url)
+                                          }
+                                        } catch (err) {
+                                          console.error('New CAD edition image upload error:', err)
+                                        } finally {
+                                          setUploadingField(null)
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                </div>
                               </div>
+                              {newCadSlideSrc && (
+                                <div className="flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 w-fit">
+                                  <img
+                                    src={newCadSlideSrc}
+                                    alt={newCadSlideName || 'Preview'}
+                                    className="h-12 w-12 object-contain rounded"
+                                  />
+                                  <span className="text-[11px] text-slate-500 font-mono truncate max-w-xs">
+                                    {newCadSlideSrc}
+                                  </span>
+                                </div>
+                              )}
                               <button
+                                type="button"
                                 onClick={() => {
-                                  if (!newCadSlideName.trim() || !newCadSlideSrc.trim()) return
-                                  setHomeContentData({
+                                  if (!newCadSlideName.trim() || !newCadSlideSrc.trim()) {
+                                    alert('Please enter an Edition Name and upload or enter an Image Path.')
+                                    return
+                                  }
+                                  const nextHome = {
                                     ...homeContentData,
                                     cadSoftware: {
                                       ...homeContentData.cadSoftware,
@@ -8945,7 +9056,10 @@ export default function AdminPage() {
                                         ],
                                       },
                                     },
-                                  })
+                                  }
+                                  setHomeContentData(nextHome)
+                                  saveStoredHomeContent(nextHome)
+                                  pushCmsStateToCloud().catch(() => false)
                                   setNewCadSlideName('')
                                   setNewCadSlideSrc('')
                                 }}
