@@ -2268,8 +2268,9 @@ export default function AdminPage() {
   }
 
   const handleExportEnquiriesCsv = () => {
-    if (!enquiries.length) {
-      alert('No enquiries to export.')
+    const exportList = filteredEnquiries
+    if (!exportList.length) {
+      alert(enquiryDateFilter ? `No enquiries found for ${enquiryDateFilter} to export.` : 'No enquiries to export.')
       return
     }
     const headers = [
@@ -2296,7 +2297,7 @@ export default function AdminPage() {
 
     const csvRows = [headers.join(',')]
 
-    enquiries.forEach(e => {
+    exportList.forEach(e => {
       const row = [
         `"${e.enquiry_number || e.id}"`,
         `"${e.submitted_date || ''}"`,
@@ -2324,7 +2325,8 @@ export default function AdminPage() {
     const csvContent = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csvRows.join('\n'))
     const link = document.createElement('a')
     link.setAttribute('href', csvContent)
-    link.setAttribute('download', `leniva_enquiries_${new Date().toISOString().slice(0, 10)}.csv`)
+    const dateSuffix = enquiryDateFilter || new Date().toISOString().slice(0, 10)
+    link.setAttribute('download', `leniva_enquiries_${dateSuffix}.csv`)
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
