@@ -289,54 +289,6 @@ export const WhitePlaDetailPage: React.FC<{ customData?: Partial<WhitePlaProduct
                 <div className="absolute top-3 left-3 bg-slate-900/80 text-white text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-md backdrop-blur-sm">
                   {activeImage.tag}
                 </div>
-
-                {/* Mobile Navigation Arrows */}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSelectedImageIndex((prev) => (prev === 0 ? product.images.length - 1 : prev - 1))
-                  }}
-                  className="lg:hidden absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-md flex items-center justify-center text-slate-700 shadow-md"
-                  aria-label="Previous image"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setSelectedImageIndex((prev) => (prev === product.images.length - 1 ? 0 : prev + 1))
-                  }}
-                  className="lg:hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-md flex items-center justify-center text-slate-700 shadow-md"
-                  aria-label="Next image"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Thumbnails Gallery (5 Views as requested) */}
-              <div className="grid grid-cols-5 gap-2.5 sm:gap-3">
-                {displayImages.map((img, idx) => {
-                  const isSelected = idx === selectedImageIndex
-                  return (
-                    <button
-                      key={img.id}
-                      onClick={() => setSelectedImageIndex(idx)}
-                      className={`relative aspect-square rounded-xl p-1.5 transition-all cursor-pointer flex flex-col items-center justify-center border-2 bg-slate-50 ${
-                        isSelected
-                          ? 'border-red-600 shadow-md ring-2 ring-red-100 bg-white'
-                          : 'border-slate-200 hover:border-slate-300 hover:bg-white opacity-80 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        data-cad-path={idx === 0 ? 'hero.image' : `gallery.${idx}`}
-                        src={img.src}
-                        alt={img.alt}
-                        className="w-full h-full object-contain rounded-md"
-                      />
-                      <span className="sr-only">{img.title}</span>
-                    </button>
-                  )
-                })}
               </div>
               <p className="text-[11px] text-slate-400 text-center flex items-center justify-center space-x-1">
                 <span>Click image to open high-resolution fullscreen inspection</span>
